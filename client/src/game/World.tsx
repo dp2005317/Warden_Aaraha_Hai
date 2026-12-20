@@ -337,11 +337,11 @@ function makeWorld(scene: T.Scene, camera: T.PerspectiveCamera, id: string, shad
       const range = l.position.distanceTo(viewer)
       const outside =
         entry.room >= 0 &&
-        doors[5 + entry.room] <= 0.001 &&
+        Math.abs(doors[5 + entry.room]) <= 0.001 &&
         (viewer.z < 2.85 || wingIndex(viewer.x) !== entry.room)
       const doorway =
         entry.room >= 0 && !(viewer.z > 2.85 && wingIndex(viewer.x) === entry.room)
-          ? T.MathUtils.smoothstep(doors[5 + entry.room], 0, 0.25)
+          ? T.MathUtils.smoothstep(Math.abs(doors[5 + entry.room]), 0, 0.25)
           : 1
       const weight = outside
         ? 0
@@ -490,7 +490,7 @@ function makeWorld(scene: T.Scene, camera: T.PerspectiveCamera, id: string, shad
     const sky = controls.motion ? skyLight(rainPhase()) : 0
     storm.time.value = t
     const inside = me.z < 0.17,
-      connected = smooth.doors[0] > 0.001
+      connected = Math.abs(smooth.doors[0]) > 0.001
     const roomVisible = inside || connected
     for (const node of interior) node.visible = roomVisible
     storm.mesh.visible = roomVisible
@@ -510,7 +510,7 @@ function makeWorld(scene: T.Scene, camera: T.PerspectiveCamera, id: string, shad
       o.rotation.z = hinge(i, smooth.doors[i]).a
     })
     handles.forEach((o) => {
-      o.rotation.y = -0.51 * Math.sin(Math.PI * smooth.doors[0])
+      o.rotation.y = -0.51 * Math.sin(Math.PI * Math.abs(smooth.doors[0]))
     })
     rocker.rotation.x = T.MathUtils.damp(rocker.rotation.x, s.light ? 0.4 : 0, 20, dt)
     if (s.light !== currentLight) {
@@ -536,7 +536,7 @@ function makeWorld(scene: T.Scene, camera: T.PerspectiveCamera, id: string, shad
     desk.intensity = 3.42 + 0.065 * Math.sin(t * 12)
     if (!roomVisible) key.intensity = desk.intensity = night.intensity = deskReturn.intensity = 0
     red.intensity = 5.2 + Math.sin(t * 8) * 0.33 + (Math.sin(t * 3.37) > 0.987 ? -4.8 : 0)
-    const opening = T.MathUtils.smoothstep(smooth.doors[0], 0, 0.82)
+    const opening = T.MathUtils.smoothstep(Math.abs(smooth.doors[0]), 0, 0.82)
     exitRim.color.setRGB(1 - 0.76 * glow, 0.045 + 0.57 * glow, 0.013 + 0.92 * glow)
     exitRim.intensity = 3.65 + (s.keyOwner ? 1.05 : 0) + 2.6 * glow
     bleed.intensity = 0.16 + opening * 1.02

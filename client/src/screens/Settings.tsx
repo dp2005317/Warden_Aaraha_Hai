@@ -1,3 +1,4 @@
+import { installed, toggleFullscreen } from '../fullscreen'
 import { useState } from 'react'
 import { bindings, change, keyName, presets, useSettings, type Bind, type Options } from '../stores/settings'
 type Num = { [K in keyof Options]: Options[K] extends number ? K : never }[keyof Options]
@@ -59,6 +60,26 @@ export function Settings({ close, leave }: { close: () => void; leave?: () => vo
                 </button>
               ))}
             </div>
+            {!installed() && (
+              <button
+                className="line"
+                onClick={async () => {
+                  try {
+                    await toggleFullscreen()
+                    setMessage('')
+                  } catch {
+                    setMessage(
+                      /iPhone|iPad|iPod/.test(navigator.userAgent)
+                        ? 'In Safari, tap Share → Add to Home Screen and open as a web app.'
+                        : 'Fullscreen unavailable here. Try opening the game in your browser.',
+                    )
+                  }
+                }}
+              >
+                Toggle fullscreen <b>↗</b>
+              </button>
+            )}
+            {message && <p role="status">{message}</p>}
             {slider('Resolution', 'resolution', 50, 150, 5)}
             <button
               className="line"
@@ -79,20 +100,6 @@ export function Settings({ close, leave }: { close: () => void; leave?: () => vo
             {toggle('Light beams', 'beams')}
             {toggle('Anti-aliasing', 'aa')}
             {toggle('Film grain', 'grain')}
-            <button
-              className="line"
-              onClick={async () => {
-                try {
-                  if (document.fullscreenElement) await document.exitFullscreen()
-                  else await document.documentElement.requestFullscreen()
-                } catch {
-                  setMessage('Fullscreen unavailable in this browser.')
-                }
-              }}
-            >
-              Toggle fullscreen <b>↗</b>
-            </button>
-            {message}
           </>
         ) : tab === 'Sound' ? (
           <>

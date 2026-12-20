@@ -18,6 +18,10 @@ Four items begin in Room 207. Each other room contains one. Look for the kettle,
 
 **Controls** — WASD and mouse to move and look, E or left click to interact, F for light, Q to drop, right click to inspect, hold C to crouch, hold either Shift to sprint, Tab for objectives and Esc for settings. V switches first-person and shoulder view. B changes shoulders. The host must allow shoulder view in multiplayer. Practice enables it automatically.
 
+**Room doors** use signed fractions. Positive angles open into rooms and negative angles open into the corridor. Use the signed value with `hinge` and its absolute value for light, visibility and open checks. The server keeps the same direction through a peek or a partially completed swing.
+
+**Mobile fullscreen** is requested on the first touch click on the intro, main menu or start button. The document root stays mounted across films and the game. The manifest supports a home-screen launch. No service worker caches the multiplayer client.
+
 **Touch controls** — Drag the left stick to move, swipe the scene to look and tap Sprint or Crouch to toggle. Sprint shows stamina in its outer ring. Use highlights when an interaction is available. Inspect is a hold action. Drop appears while carrying. Test these controls with `TEST_SERVER=http://127.0.0.1:5186 npm run test:mobile` against the development server.
 
 ## Key theft and escape

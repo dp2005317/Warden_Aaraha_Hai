@@ -38,7 +38,10 @@ For development, use `npm run dev` instead of the build and start commands. Both
 
 Rebind keys or enable **Touch controls** under **Settings → Controls**. The old default key pair updates automatically. Custom bindings take priority.
 
-**Playing on a phone**  
+**Playing on a phone**
+
+Tap the intro or choose a mode to enter fullscreen on supported phones. **Settings → Display → Toggle fullscreen** lets you exit or try again. The game stays playable in a tab if the browser declines the request. On iPhone, open the game in Safari and choose **Share → Add to Home Screen**. Enable **Open as Web App** if shown, then launch Warden from the icon. The game still needs a live server. Use a URL reachable from the phone.
+
 Drag the left stick and swipe the scene with your other thumb to look. Tap **Sprint** or **Crouch** once to turn it on and again to walk. Choosing one turns the other off. The ring around Sprint shows stamina. Stop moving to recover it. Tap **Use** when the hand lights up. While carrying an item, hold **Inspect** or tap **Drop**. The camera and shoulder buttons appear when allowed. Tap the checklist for objectives and the pause icon for Settings. See [landscape](review/ending/landscape.jpg) and [portrait](review/ending/portrait.jpg).
 
 Touch devices start on Low with adaptive resolution. Display presets change render resolution and effects. A texture change takes effect on the next load. Sustained slow frames reduce resolution and can suspend ambient occlusion and bloom. Resolution and effects recover when frame times allow.
@@ -99,6 +102,8 @@ npm run test:browser
 node tests/ending.mjs
 FULL=1 npm run test:multiplayer
 ```
+
+With the development server on port 5186, run `node tests/fullscreen.mjs` to check first-tap fullscreen, manual exit, denied requests, standalone launch detection and desktop behavior. After a build, `node --import tsx tests/doors.mjs` stages a local Warden and exercises the five doors in Chrome using both views.
 
 `TEST_SERVER=http://127.0.0.1:5186 npm run test:mobile` runs a Chrome touch simulation against the dev server on port 5186. It checks simultaneous input, stamina, item actions, interruption and portrait and landscape sizing. See [the test scenes and rendering measurements](review/mobile/README.md).
 

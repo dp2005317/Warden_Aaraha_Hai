@@ -382,7 +382,7 @@ test('practice Warden leaves the player-opened doorway clear before inspection',
   look(p, 0.87, -0.94, { x: 0, y: 1.2, z: 0.1 })
   game.act(p.id, 'use')
   ticks(400)
-  assert.equal(game.state.doors[0], 1)
+  assert.equal(Math.abs(game.state.doors[0]), 1)
 })
 
 test('practice pause freezes simulation, input and inspection until resumed', () => {
@@ -743,4 +743,49 @@ test('bottle breaks once on impact, stays evidence and cleanup does not grant th
   ticks(16)
   m.act(p.id, 'use', 'clean:' + bottle.id)
   assert.equal(m.hides.get(p.id), 1)
+})
+
+test('opening from inside and walking immediately clears every frame for either role', () => {
+  const m = begin()
+  const s = m.state
+  s.entry = true
+  for (const p of [role('Hosteler'), role('Warden')]) {
+    for (const q of s.players) q.online = q === p
+    for (const i of [0, 5, 6, 7, 8]) {
+      const x = i ? wing[i - 5].x : 0
+      const yaw = i ? 0 : Math.PI
+      const z = i ? 3.58 : -0.58
+      place(p, x, z)
+      let seq = p.ack + 1
+      m.input(p.id, { ...idle, seq: seq++, yaw, pitch: -0.32 })
+      m.act(p.id, 'use', 'door:' + i)
+      assert.equal(m.goals[i], -1, 'push away ' + i)
+      for (let j = 0; j < 51; j++) {
+        m.input(p.id, { ...idle, seq: seq++, yaw, forward: 1 })
+        ticks(1)
+      }
+      assert.equal(s.doors[i], -1)
+      assert(p.z > 0.42 && p.z < 2.59, 'through ' + i + ' z=' + p.z)
+      m.goals[i] = 0
+      place(p, 6, 1.6)
+      m.input(p.id, { ...idle, seq: seq++ })
+      ticks(50)
+      assert.equal(s.doors[i], 0)
+    }
+  }
+})
+test('a player across the door and the opposite leaf reserve clearance in the hall', () => {
+  const m = begin(),
+    p = role('Hosteler'),
+    w = role('Warden')
+  place(w, 0, 0.74)
+  look(p, 0, -1, hinge(0, 0))
+  m.act(p.id, 'use', 'door:0')
+  assert.equal(m.goals[0], 1)
+  m.goals[0] = 0
+  m.state.time += 250
+  place(w, 4, 1.4)
+  m.goals[6] = -1
+  m.act(p.id, 'use', 'door:0')
+  assert.equal(m.goals[0], 1)
 })

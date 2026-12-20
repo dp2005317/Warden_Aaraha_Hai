@@ -269,7 +269,7 @@ export function buildWing(env: T.Group, group: T.Group) {
     },
     frame(t: number, key: boolean, unlocked: boolean, doors: number[], x: number, z: number, open: number) {
       interiors.forEach((nodes, i) => {
-        const visible = (z > 2.85 && wingIndex(x) === i) || doors[5 + i] > 0.001
+        const visible = (z > 2.85 && wingIndex(x) === i) || Math.abs(doors[5 + i]) > 0.001
         visibleRooms[i] = visible
         for (const node of nodes) node.visible = visible
       })

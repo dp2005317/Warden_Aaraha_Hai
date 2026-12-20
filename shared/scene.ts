@@ -155,6 +155,8 @@ export const hingeNames = [
   'East_R_locker',
   ...wing.map((r) => 'Fixed_leaf_' + r.number),
 ]
+// Signed travel keeps the physics, camera, hand and mesh on one pivot.
+// Positive opens into the room, negative opens into the corridor.
 export function hinge(index: number, open: number): Box {
   if (index >= 5) {
     const a = open * 1.55
@@ -335,13 +337,13 @@ export function target(p: Player, state: State, role: Role): Target | undefined 
   const h = hit ? hingeNames.indexOf(hit.name) : -1
   if (h >= 0) {
     const entrance = h === 0 || h >= 5
-    const opened = state.doors[h] > 0.4
+    const opened = Math.abs(state.doors[h]) > 0.4
     return {
       op: 'door',
       id: h,
       label:
         entrance && !state.entry && role === 'Warden'
-          ? state.doors[h] > 0.05
+          ? Math.abs(state.doors[h]) > 0.05
             ? 'Close door'
             : 'Peek through door'
           : (opened ? 'Close ' : 'Open ') + (entrance ? 'room ' + (h ? wing[h - 5].number : 207) : 'almirah'),

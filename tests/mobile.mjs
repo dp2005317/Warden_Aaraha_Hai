@@ -40,6 +40,9 @@ try {
   await shot('practice')
   await tap('Start practice')
   await page.waitForSelector('.stick')
+  await page.waitForFunction(() => document.fullscreenElement === document.documentElement, undefined, {
+    timeout: 3500,
+  })
   await shot('landscape')
   const point = async (selector, id) => {
     const box = await page.locator(selector).boundingBox()

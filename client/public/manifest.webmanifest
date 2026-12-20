@@ -1,0 +1,16 @@
+{
+  "id": "/",
+  "name": "Warden Aa Raha Hai! · Block C",
+  "short_name": "Warden",
+  "start_url": "/",
+  "scope": "/",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#030303",
+  "theme_color": "#080808",
+  "icons": [
+    { "src": "/warden-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/warden-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/warden-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

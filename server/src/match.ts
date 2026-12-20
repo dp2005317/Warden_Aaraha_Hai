@@ -25,6 +25,8 @@ import {
   target,
   spots,
   hingeNames,
+  hinge,
+  horizontalDistance,
   locationOf,
 } from '../../shared/scene'
 import { Physics } from './physics'
@@ -253,7 +255,16 @@ export class Match {
         const i = t.id,
           was = this.goals[i]
         const roomDoor = i === 0 || i >= 5
-        this.goals[i] = roomDoor && p.warden && !s.entry ? (was ? 0 : 0.135) : was > 0.4 ? 0 : 1
+        this.goals[i] =
+          roomDoor && p.warden && !s.entry
+            ? was
+              ? 0
+              : 0.135
+            : Math.abs(was) > 0.4
+              ? 0
+              : roomDoor
+                ? this.doorDirection(i, p)
+                : 1
         if (!p.warden && roomDoor) {
           const guard = s.players.find((q) => q.warden)!
           if (i === 0 && !s.entry) this.brain?.releaseDoor(guard)
@@ -348,6 +359,29 @@ export class Match {
         this.emit(p, 'caught', 45, victim.id)
       }
     }
+  }
+  private doorDirection(i: number, p: Player) {
+    const s = this.state
+    // Finish an existing swing (including a peek) on its original side.
+    if (s.doors[i]) return Math.sign(s.doors[i])
+    const inside = i === 0 ? p.z < 0.1 : p.z > 3.04
+    if (!inside) return 1
+    // Opposite outward leaves would pinch the corridor between 206 and 207.
+    if (
+      (i === 0 && (s.doors[6] < 0 || this.goals[6] < 0)) ||
+      (i === 6 && (s.doors[0] < 0 || this.goals[0] < 0))
+    )
+      return 1
+    for (let n = 1; n <= 20; n++) {
+      const leaf = hinge(i, -n / 20)
+      if (
+        s.players.some(
+          (q) => q !== p && q.online && !q.caught && !q.escaped && horizontalDistance(q, leaf) < 0.36,
+        )
+      )
+        return 1
+    }
+    return -1
   }
   private openGate(p: Player) {
     const s = this.state
@@ -498,7 +532,7 @@ export class Match {
         const cmd = this.brain.think(p, s, this.goals)
         if (cmd)
           this.goals.forEach((goal, i) => {
-            if (goal > previousGoals[i] && s.doors[i] < goal)
+            if (Math.abs(goal) > Math.abs(previousGoals[i]) && Math.abs(s.doors[i]) < Math.abs(goal))
               this.emit(this.physics.doors[i].translation(), 'door', 8)
           })
         if (cmd) this.inputs.set(p.id, cmd)

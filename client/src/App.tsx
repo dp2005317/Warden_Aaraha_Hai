@@ -3,6 +3,7 @@ import { useSession, set } from './stores/session'
 import { CaptureFilm, Film, Title } from './screens/Title'
 import { Entry, Guide, Lobby, Results, OptionsPage, Exit } from './screens/Pages'
 import { Hud } from './game/Hud'
+import { firstMobileTap } from './fullscreen'
 import { unlock } from './game/audio'
 const World = lazy(() => import('./game/World'))
 export default function App() {
@@ -11,9 +12,11 @@ export default function App() {
     function gesture() {
       if (useSession.getState().screen !== 'intro') unlock()
     }
+    document.addEventListener('click', firstMobileTap, true)
     document.addEventListener('pointerdown', gesture)
     document.addEventListener('keydown', gesture)
     return () => {
+      document.removeEventListener('click', firstMobileTap, true)
       document.removeEventListener('pointerdown', gesture)
       document.removeEventListener('keydown', gesture)
     }

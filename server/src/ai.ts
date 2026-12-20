@@ -100,6 +100,9 @@ export class Brain {
       this.mode = mode
       goal = { x, y, z }
     }
+    const open = (i: number) => {
+      goals[i] = s.doors[i] < 0 || goals[i] < 0 ? -1 : 1
+    }
     const showdown = canSteal(s)
     const evidence = !!(
       s.entry &&
@@ -133,12 +136,12 @@ export class Brain {
     const near = Math.hypot(p.x - 0.44, p.z - 0.63) < 0.5
     if (this.aside && s.time < this.asideUntil) set('Give way', this.aside.x, this.aside.z)
     else if (!s.entry && this.giveWay) {
-      set('Give way', this.giveWay * 1.55, 1.5)
+      set('Give way', (s.doors[0] < 0 && p.x > -0.76 ? 1 : this.giveWay) * 1.55, 1.5)
     } else if (!s.entry) {
       if (this.heard || s.inspectionAt - s.time < 12000) {
         if (near) {
           if (!this.peekUntil) this.peekUntil = s.time + 3600
-          if (goals[0] < 0.4) goals[0] = s.time < this.peekUntil ? 0.135 : 0
+          if (Math.abs(goals[0]) < 0.4) goals[0] = s.time < this.peekUntil ? 0.135 : 0
           set(goals[0] === 0.135 ? 'Peek' : 'Listen', this.heard?.x ?? 0, this.heard?.z ?? -3)
         } else set(this.heard ? 'Investigate' : 'Approach door', 0.44, 0.63)
       } else {
@@ -153,26 +156,26 @@ export class Brain {
       set('Inspect', other.x, other.z, eye(other).y - 0.24)
     } else if (inWing >= 0 && atWing !== inWing) {
       const x = wing[inWing].x
-      if (Math.hypot(p.x - x, p.z - 3) < 2.15) goals[inWing + 5] = 1
+      if (Math.hypot(p.x - x, p.z - 3) < 2.15) open(inWing + 5)
       // Back clear of the swept arc before opening. The bed extends
       // across the doorway centreline, so wait in the aisle beside it.
       if (p.x > x + 0.56 && p.z < 4.45) set('Approach door', p.x, 4.63)
-      else if (s.doors[inWing + 5] < 0.96) set('Approach door', x - wing[inWing].side * 0.36, 4.65)
+      else if (Math.abs(s.doors[inWing + 5]) < 0.96) set('Approach door', x - wing[inWing].side * 0.36, 4.65)
       else set('Search', x - 0.06, 1.65)
     } else if (clue && clue.z > 0.1) {
       if (p.z < 0.1) {
-        if (Math.hypot(p.x, p.z) < 2.4) goals[0] = 1
-        if (s.doors[0] < 0.96) set('Approach door', 0.08, -2)
+        if (Math.hypot(p.x, p.z) < 2.4) open(0)
+        if (Math.abs(s.doors[0]) < 0.96) set('Approach door', 0.08, -2)
         else set('Investigate', 0.08, 1.5)
       } else if (atWing >= 0 && inWing !== atWing) {
         const x = wing[atWing].x
-        if (Math.hypot(p.x - x, p.z - 3) < 1.95) goals[atWing + 5] = 1
-        if (s.doors[atWing + 5] < 0.96) set('Approach door', x - 0.06, 2.24)
+        if (Math.hypot(p.x - x, p.z - 3) < 1.95) open(atWing + 5)
+        if (Math.abs(s.doors[atWing + 5]) < 0.96) set('Approach door', x - 0.06, 2.24)
         else set('Chase', x - 0.06, 4.25, clue.y)
       } else set('Chase', clue.x, clue.z, clue.y)
     } else if (p.z > -0.8) {
-      if (Math.hypot(p.x, p.z) < 1.65) goals[0] = 1
-      if (s.doors[0] < 0.96) set('Approach door', 0.12, p.z < 0.1 ? -2 : 0.74)
+      if (Math.hypot(p.x, p.z) < 1.65) open(0)
+      if (Math.abs(s.doors[0]) < 0.96) set('Approach door', 0.12, p.z < 0.1 ? -2 : 0.74)
       else set('Enter room', 0.12, -1.72)
     } else if (this.memory && !resting) {
       set('Chase', this.memory.x, this.memory.z, this.memory.y)
@@ -197,7 +200,10 @@ export class Brain {
     }
     const yielding = this.mode === 'Give way'
     const walking = !cmd.crouch && !['Listen', 'Peek', 'Catch', 'Inspect'].includes(this.mode)
-    const via = walking && s.entry ? waypoint(p, goal, boxes, resting ? other : undefined) : goal
+    const via =
+      walking && (s.entry || s.doors.some((v) => v < 0))
+        ? waypoint(p, goal, boxes, resting ? other : undefined)
+        : goal
     const x = via.x - p.x,
       z = via.z - p.z
     const focus = yielding && other ? other : via
