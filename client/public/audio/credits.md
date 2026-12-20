@@ -9,8 +9,19 @@ These sounds come from the creators' high-quality previews on Freesound. Each so
 | creak.wav | soundofsong · [Door creak 1](https://freesound.org/people/soundofsong/sounds/647646/) | Trimmed wooden hinge sound with slight pitch variation |
 | keys.wav | Fenodyrie · [Keys jingling](https://freesound.org/people/Fenodyrie/sounds/565909/) | Short isolated jingle on a key event or occasional boot strike |
 | rain.mp3 | RutgerMuller · [Distant Thunder and Rain from Half Open Window 1](https://freesound.org/people/RutgerMuller/sounds/158692/) | Stereo rain and thunder with reduced low frequencies, compression and a crossfaded loop |
-| dread.mp3 | qubodup · [You Are Being Haunted](https://freesound.org/people/qubodup/sounds/859089/) | Crossfaded stereo drone based on slowed mechanical sound. Increases with proximity to the Warden |
+| dread.mp3 (retired, unused) | qubodup · [You Are Being Haunted](https://freesound.org/people/qubodup/sounds/859089/) | Crossfaded stereo drone based on slowed mechanical sound. Increases with proximity to the Warden |
 | breath.wav | Tissman · [Breath stinger1](https://freesound.org/people/Tissman/sounds/530778/) | Shortened breath with a fading tail for inspection |
 | impact.wav | IENBA · [Jumpscare](https://freesound.org/people/IENBA/sounds/830244/) | Filtered and shortened impact when a student is caught |
+| corridor.mp3 | Magmi.Soundtracks · [Dark Strings Music 02](https://freesound.org/people/Magmi.Soundtracks/sounds/507741/) and josiahsprankle · [aleatoric cello loop](https://freesound.org/people/josiahsprankle/sounds/469998/) | 96-second stereo edit. Filtered strings with pitched, panned and reversed cello swells |
+| pursuit.mp3 | josiahsprankle · [aleatoric cello loop](https://freesound.org/people/josiahsprankle/sounds/469998/) | Layered and retimed bow sounds for danger, inspection and the final seconds |
+| shatter.wav | mgamabile · [smashing glass](https://freesound.org/people/mgamabile/sounds/440773/) | Trimmed glass bottle impact and scatter |
+| locker.wav | loganzsound · [High School Locker Handling Denoised](https://freesound.org/people/loganzsound/sounds/873426/) | Isolated latch and metal rattle |
+| latch.wav | shaunhillyard · [Door Closing and Opening](https://freesound.org/people/shaunhillyard/sounds/830497/) | Latch and door settling into the frame |
+| switch.wav | Crinkem · [Light Switch 1](https://freesound.org/people/Crinkem/sounds/496330/) | Short plastic action with separate pitches for on and off |
+| knock.wav | bakejt · [3 knocks on a wood door](https://freesound.org/people/bakejt/sounds/725660/) | Slowed triple knock at the main door |
+| kettle.wav | noisymichael · [potlid_clatter](https://freesound.org/people/noisymichael/sounds/737401/) | First metal impact, trimmed and filtered |
+| can.wav | FOSSarts · [aluminium can dropped with bounce](https://freesound.org/people/FOSSarts/sounds/761697/) | Short drop and bounce |
+| heart.wav | RICHERlandTV · [Human Heartbeat](https://freesound.org/people/RICHERlandTV/sounds/798674/) | One band-limited stethoscope cycle, paced by proximity |
+| pant.wav | simone_ds · [heavy breathing](https://freesound.org/people/simone_ds/sounds/366077/) | Six filtered, levelled breaths for exertion |
 
 All files are resampled to 32 kHz. The positional cues use mono PCM and route through the game's spatial audio, door filtering and room reverb.

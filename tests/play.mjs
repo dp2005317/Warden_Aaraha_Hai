@@ -150,7 +150,8 @@ try {
   assert.equal(sprint.crouch, false)
   assert.ok(sprint.stamina < 100, 'Right Shift should sprint and consume stamina')
   const heard = await page.evaluate(() => window.heard)
-  for (const loop of ['rain', 'dread']) assert.equal(heard.filter(([clip]) => clip === loop).length, 1)
+  for (const loop of ['rain', 'corridor', 'pursuit'])
+    assert.equal(heard.filter(([clip]) => clip === loop).length, 1)
   const steps = heard.filter(([clip]) => clip === 'shoes')
   assert.ok(steps.length >= 3)
   for (let i = 1; i < steps.length; i++) assert.notEqual(steps[i][1], steps[i - 1][1])
@@ -159,10 +160,37 @@ try {
     const { sound } = await import(
       performance.getEntriesByType('resource').find((r) => r.name.includes('/src/game/audio.ts')).name
     )
-    for (const kind of ['boot', 'keys', 'door', 'caught']) sound({ source, kind, strength: 20 })
+    for (const kind of [
+      'boot',
+      'keys',
+      'door',
+      'caught',
+      'alert',
+      'metal',
+      'can',
+      'switch',
+      'close',
+      'locker',
+      'shatter',
+    ])
+      sound({ source, kind, strength: 20 })
     return [...new Set(window.heard.map(([clip]) => clip))]
   }, sprint)
-  for (const clip of ['boots', 'keys', 'creak', 'breath', 'impact']) assert.ok(played.includes(clip), clip)
+  for (const clip of [
+    'boots',
+    'keys',
+    'creak',
+    'breath',
+    'impact',
+    'knock',
+    'kettle',
+    'can',
+    'switch',
+    'latch',
+    'locker',
+    'shatter',
+  ])
+    assert.ok(played.includes(clip), clip)
   console.log('Audio', played.join(', '), steps.length, 'student footsteps')
   assert.equal(errors.length, 0)
 } finally {

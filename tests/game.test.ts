@@ -470,3 +470,40 @@ test('a sprinting Warden and student stop, slide and separate in both simulation
   ticks(16)
   assert(gap() > 1.1)
 })
+
+test('bottle breaks once on impact, stays evidence and can complete the objective', () => {
+  const m = begin(),
+    s = m.state,
+    p = role('Hosteler')
+  const bottle = s.items.find((i) => items[i.id].sound === 'glass')!
+  const events: string[] = []
+  m.sound = (e) => events.push(e.kind)
+  ticks(90)
+  assert.equal(bottle.brokenAt, undefined)
+  m.physics.take(bottle, p)
+  Object.assign(p, { x: 0, z: -2, yaw: 0, pitch: 0 })
+  m.act(p.id, 'drop')
+  ticks(9)
+  assert.equal(bottle.brokenAt, undefined)
+  ticks(90)
+  assert.equal(events.filter((k) => k === 'shatter').length, 1)
+  assert.equal(m.physics.bodies[bottle.id].isEnabled(), false)
+  assert(bottle.y < 0.04)
+  assert.equal(bottle.state, 'EXPOSED')
+  assert(m.peak >= 44)
+  for (const item of s.items) if (item !== bottle) item.state = 'HIDDEN'
+  look(p, 0, -2, bottle)
+  assert.equal(target(p, s, 'Hosteler')?.op, 'clean')
+  assert.notEqual(target(p, s, 'Saboteur')?.op, 'clean')
+  m.act(p.id, 'use', 'pick:' + bottle.id)
+  assert.equal(bottle.state, 'EXPOSED')
+  ticks(16)
+  look(p, 0, -2, bottle)
+  m.act(p.id, 'use', 'clean:' + bottle.id)
+  assert.equal(bottle.state, 'HIDDEN')
+  assert.equal(s.keyOwner, p.id)
+  assert.equal(m.hides.get(p.id), 1)
+  ticks(16)
+  m.act(p.id, 'use', 'clean:' + bottle.id)
+  assert.equal(m.hides.get(p.id), 1)
+})

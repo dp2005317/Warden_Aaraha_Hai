@@ -228,3 +228,126 @@ test('both shoulders retract before passing through the Warden and recover when 
     assert(rig.distance > 1.1)
   }
 })
+
+test('a standing teammate blocks either shoulder but a crouching teammate below the boom does not', () => {
+  for (const side of [-1, 1]) {
+    const local = {
+      id: 'self',
+      online: true,
+      warden: false,
+      x: 0,
+      y: 0,
+      z: 0,
+    } as import('../shared/game').Player
+    const friend = { ...local, id: 'other', z: 0.81, x: side * 0.24 }
+    const camera = new T.PerspectiveCamera()
+    const rig = new ShoulderCamera()
+    const frame = () => {
+      camera.position.set(0, 1.62, 0)
+      camera.rotation.set(0, 0, 0)
+      camera.fov = 58
+      rig.update(camera, [], true, side, 1 / 60, [{ ...local }, friend], local)
+    }
+    friend.crouch = true
+    for (let n = 0; n < 60; n++) frame()
+    assert.ok(rig.distance > 1.1)
+    friend.crouch = false
+    frame()
+    assert.ok(rig.distance < 0.49)
+    friend.online = false
+    for (let n = 0; n < 60; n++) frame()
+    assert.ok(rig.distance > 1.1)
+  }
+})
+
+test('a dropped item has a contact shadow only on a support under the prop', async () => {
+  const { contactHeight } = await import('../client/src/game/graphics/Contact')
+  const desk = { x: 1, y: 0.8, z: 1, w: 1, h: 0.1, d: 0.6, a: 0.72, name: 'Table' }
+  const p = { x: 1, y: 1, z: 1 },
+    size = { w: 0.1, h: 0.3, d: 0.1 }
+  const q = new T.Quaternion()
+  const resting = contactHeight(p, q, size, [desk])
+  assert.ok(Math.abs(resting.height - 0.854) < 0.001)
+  assert.equal(resting.weight, 1)
+  assert.equal(contactHeight({ ...p, x: 2 }, q, size, [desk]).weight, 0)
+  q.setFromAxisAngle(new T.Vector3(0, 0, 1), Math.PI / 2)
+  assert.ok(contactHeight(p, q, size, [desk]).weight < 1)
+  assert.equal(contactHeight({ ...p, x: 2, y: 0.05 }, q, size, [desk]).weight, 1)
+})
+
+test('storm light follows the thunder track with bounded, isolated swells', async () => {
+  const { skyLight } = await import('../client/src/game/graphics/Weather')
+  assert.equal(skyLight(0), 0)
+  assert.ok(skyLight(25.9) > 0.8)
+  assert.equal(skyLight(28), 0)
+  for (let i = 0; i < 860; i++) {
+    const level = skyLight(i / 10)
+    assert.ok(level >= 0 && level <= 1)
+  }
+})
+
+test('distant hand detail uses the same skin and restores the original palm', async () => {
+  const { prepareDetail, gearDetail } = await import('../client/src/game/graphics/Detail')
+  const root = await loadAsset('equipment/hand'),
+    palm = root.getObjectByName('Palm_Hand') as T.SkinnedMesh
+  const near = palm.geometry
+  await prepareDetail([root])
+  const setDistance = gearDetail([palm])
+  setDistance(3)
+  assert(palm.geometry.index!.count < near.index!.count)
+  assert.equal(palm.geometry.getAttribute('skinWeight'), near.getAttribute('skinWeight'))
+  assert.equal(palm.geometry.getAttribute('normal'), near.getAttribute('normal'))
+  setDistance(2.18)
+  assert.notEqual(palm.geometry, near)
+  setDistance(1.9)
+  assert.equal(palm.geometry, near)
+})
+
+test('both Blender lasts have ankle origins, toe spring and vertex finish', async () => {
+  const root = await loadAsset('equipment/footwear')
+  for (const name of ['Campus', 'DutyBoot']) {
+    const geo = (root.getObjectByName(name) as T.Mesh).geometry
+    geo.computeBoundingBox()
+    const { min, max } = geo.boundingBox!
+    assert(Math.abs(min.y + 0.098) < 0.006)
+    assert(max.z > 0.2 && min.z < -0.07 && max.x - min.x < 0.15)
+    assert(geo.hasAttribute('color'))
+    const positions = geo.attributes.position
+    for (let i = 0; i < positions.count; i++)
+      if (positions.getZ(i) > 0.21) assert(positions.getY(i) > min.y + 0.006)
+  }
+})
+
+test('shards settle deterministically on reconnect and stop streaming transforms', async () => {
+  const { brokenGlass } = await import('../client/src/game/graphics/Glass')
+  const { solids } = await import('../shared/scene')
+  const item = {
+    id: 5,
+    state: 'EXPOSED' as const,
+    brokenAt: 300,
+    x: 0,
+    y: 0.028,
+    z: -3.72,
+    rot: [0, 0, 0, 1] as [number, number, number, number],
+    owner: '',
+    spot: '',
+  }
+  const boxes = solids(Array(9).fill(0))
+  const fixture = brokenGlass()
+  fixture.update(item, 0.13, boxes)
+  const mesh = fixture.group.children[0] as T.InstancedMesh
+  const airborne = mesh.instanceMatrix.array.slice()
+  fixture.update(item, 0.85, boxes)
+  assert.notDeepEqual(airborne, mesh.instanceMatrix.array)
+  const settled = mesh.instanceMatrix.version
+  fixture.update(item, 5, boxes)
+  assert.equal(settled, mesh.instanceMatrix.version)
+  const late = brokenGlass()
+  late.update(item, 6, boxes)
+  assert.deepEqual(
+    mesh.instanceMatrix.array,
+    (late.group.children[0] as T.InstancedMesh).instanceMatrix.array,
+  )
+  fixture.dispose()
+  late.dispose()
+})

@@ -24,6 +24,8 @@ export class Holding {
   run = 0
   phoneLift = 0
   guard = 0
+  private release = 0
+  private strain = 0
   tuck = 0
   fingerCurl = [0.18, 0.18]
   last = -1
@@ -107,6 +109,9 @@ export class Holding {
   ) {
     const type = p.warden ? 9 : id
     const mass = items[type]?.mass ?? 0.69
+    this.strain = T.MathUtils.damp(this.strain, Math.max(stress, 1 - p.stamina / 100), 5, dt)
+    if (type < 0 && this.last >= 0) this.release = 1
+    this.release = T.MathUtils.damp(this.release, 0, 6.9, dt)
     const origin = new T.Vector3().copy(eye(p))
     if (first && cameraHeight !== undefined) origin.y = cameraHeight
     const aim = new T.Quaternion().setFromEuler(new T.Euler(p.pitch, p.yaw, 0, 'YXZ'))
@@ -134,6 +139,9 @@ export class Holding {
     target.x += turn * 0.012
     target.y = (0.006 + 0.004 * this.run) * Math.cos(phase * 2) * this.stride - 0.008 * pitch
     target.y += 0.0028 * Math.sin(2.3 * t) - 0.018 * this.run
+    const breath = Math.sin(t * 2.31)
+    target.x += 0.0038 * breath + this.stride * Math.sin(phase - 0.32) * (0.006 + this.run * 0.011)
+    target.y += this.strain * (0.005 * breath + 0.0011 * Math.sin(t * 43.5))
     target.multiplyScalar(motion ? mass + 0.3 : 0)
     // Analytic critically damped wrist spring, stable across long and short frames.
     const rate = 23 - 5 * mass
@@ -190,6 +198,7 @@ export class Holding {
         -0.119 - 0.026 * mass + 0.089 * d - 0.115 * (1 - this.closure),
         type === 2 ? -0.485 : type === 9 ? -0.397 : -0.426 - 0.009 * d,
       )
+      object.rotateZ(-this.lag.x * 1.38 - this.stride * 0.018 * Math.sin(phase))
       object.rotateX((type === 9 ? 0 : 0.065 + 0.17 * d) + this.lag.z * 1.4)
       object.rotateY(
         (type === 0 ? -0.33 + 0.58 * d : type === 9 ? 0.14 : -0.23 + 0.32 * d) +
@@ -223,7 +232,7 @@ export class Holding {
       place(this.phone, 8, -0.169, -0.106 - 0.24 * (1 - this.phoneLift), -0.362)
       this.phone.rotateY(Math.PI + 0.41)
       this.phone.rotateX(-0.082 - 0.63 * (1 - this.phoneLift))
-      this.phone.rotateZ(-0.085)
+      this.phone.rotateZ(-0.085 + this.lag.x * 1.76)
     }
     for (let i = 0; i < 2; i++) {
       const hand = this.hands[i],
@@ -232,7 +241,7 @@ export class Holding {
       const key = i ? (this.phone.visible ? 8 : type === 2 ? 2 : -1) : type
       const q = wrist.getWorldQuaternion(new T.Quaternion()).multiply(this.rest[i])
       const pole = new T.Vector3(0.63 * sign, -1, 0.35).applyQuaternion(yaw)
-      let curl = 0.18
+      let curl = 0.214 + 0.047 * this.strain + 0.023 * Math.sin(phase + i) * this.stride
       if (key >= 0) {
         const obj = key === 8 ? this.phone : key === 9 ? this.torch : this.grip
         const g = grips[key]
@@ -302,21 +311,25 @@ export class Holding {
           curl += 0.69 * blend
         }
         if (weight > 0 && this.guard > 0.01) {
-          const stride = this.stride * Math.sin(phase) * sign
+          const stride = this.stride * Math.sin(phase - 0.28) * sign
           const breath = motion ? 0.004 * Math.sin(t * 2.31 + i * 0.91) : 0
           const lift = (0.016 + 0.047 * this.run) * stride
           const raise = weight * this.guard
           const guard = new T.Vector3(
             sign * (0.221 + 0.013 * i + 0.015 * stride - 0.024 * this.run),
-            -0.36 +
-              0.105 * this.run -
+            -0.282 +
+              0.064 * this.run -
               0.016 * i +
-              0.029 * stress +
+              0.048 * this.strain +
               breath +
               lift -
               0.013 * this.run -
               0.067 * this.tuck,
-            -0.31 - (0.028 + 0.034 * this.run) * stride + 0.012 * i + 0.048 * this.tuck,
+            -0.338 -
+              (0.028 + 0.034 * this.run) * stride +
+              0.012 * i +
+              0.048 * this.tuck -
+              (!i ? 0.082 * this.release : 0),
           )
           guard.add(this.lag).applyQuaternion(aim)
           let room = 1
@@ -339,6 +352,7 @@ export class Holding {
           curl += raise * (0.136 + 0.056 * i - 0.158 * stress + 0.42 * this.run + 0.026 * stride + breath * 4)
         }
       }
+      if (key < 0 && !i) curl *= 1 - this.release * 0.94
       hand.mesh.position.copy(wrist.getWorldPosition(new T.Vector3()))
       hand.mesh.quaternion.copy(q)
       const elbow = wrist
@@ -349,7 +363,13 @@ export class Holding {
       hand.forearm.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), elbow.normalize())
       orient(wrist, q.clone().multiply(this.rest[i].clone().invert()))
       this.fingerCurl[i] = T.MathUtils.damp(this.fingerCurl[i], curl, key < 0 ? 18 : 32, dt)
-      hand.pose(this.fingerCurl[i], !!contact && p.action === 'Switch_light' && key < 0, key)
+      hand.pose(
+        this.fingerCurl[i],
+        !!contact && !i && p.action === 'Switch_light' && key < 0,
+        key,
+        dt,
+        motion ? t + i * 0.73 : 0,
+      )
     }
   }
   dispose() {

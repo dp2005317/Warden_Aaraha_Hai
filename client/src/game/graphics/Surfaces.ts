@@ -18,6 +18,11 @@ const floorDetail = `
     diffuseColor.rgb = mix(fineStone, diffuse * texture2D(map,vMapUv,1.65).rgb,.78);
     diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.139,.143,.14),.22*(1.-hall));
   #endif
+  // Thin worn wax on the walking path breaks up long, bright reflections.
+  vec2 q=metres.xz;
+  float mottling=sin(dot(q,vec2(3.6,6.4))+.74*sin(q.x*8.))+cos(q.x*4.-q.y*2.3)+.47*sin(19.*q.y+sin(q.x*7.));
+  float polish=smoothstep(-1.5,1.6,mottling)*smoothstep(.08,.49,edgeShade);
+  diffuseColor.rgb*=1.+.028*mottling;
   float chip = sqrt(max(.001,dot(diffuseColor.rgb,vec3(.26,.67,.07))));
   vec3 stone = mix(diffuseColor.rgb,vec3(chip)*vec3(.79,.84,.77),.51);
   stone *= (.87+.2*fleck)*(.6+.4*edgeShade);
@@ -28,9 +33,16 @@ const wallDetail = `
   float base = smoothstep(.08,.53,height)*(1.-.48*smoothstep(2.91,3.39,height));
   float dirt = 1.-smoothstep(-.01,.22,height-1.36);
   float wear = smoothstep(1.35,1.38,height);
+  // Plaster runoff stays in wall space as the viewer moves.
+  float track=metres.x+metres.z+.003*sin(height*13.);
+  float run=sin(track*13.1)+.49*cos(track*32.4)+.31*sin(track*67.7);
+  float streak=clamp(run-.36,0.,1.)*(1.-smoothstep(.005,.069,fwidth(track)));
+  float damp=streak*(.4+.6*smoothstep(1.8,3.32,height+.18*run));
   float film = dot(diffuseColor.rgb,vec3(.31,.60,.09));
   diffuseColor.rgb = mix(diffuseColor.rgb,vec3(film),.48)*mix(vec3(.51,.81,.89),vec3(.61,.77,.78),wear);
-  diffuseColor.rgb *= (.51+.49*base)*(1.-.28*dirt*wear);
+  diffuseColor.rgb *= (.45+.55*base)*(1.-.28*dirt*wear)*(1.-.21*damp);
+  diffuseColor.rgb *= 1.-.12*exp(-abs(height-1.375)*68.);
+  diffuseColor.rgb *= mix(vec3(.64,.61,.56),vec3(1.),smoothstep(0.,.16,height));
 `
 export function finishSurfaces(root: T.Object3D) {
   const changed = new Map<T.MeshStandardMaterial, T.MeshStandardMaterial>()
@@ -117,7 +129,7 @@ export function finishSurfaces(root: T.Object3D) {
           '#include <roughnessmap_fragment>',
           `
         #include <roughnessmap_fragment>
-        roughnessFactor=mix(roughnessFactor,clamp(.73*roughnessFactor+.055+.26*joint+.042*fleck,.23,.74),hall);
+        roughnessFactor=mix(clamp(roughnessFactor+.038-.058*polish,.29,1.),clamp(.68*roughnessFactor+.135+.26*joint+.042*fleck-.17*polish,.225,.74),hall);
       `,
         )
     }

@@ -202,26 +202,30 @@ export class Match {
         animate('Pick_up')
         this.noise(p, 3, 'pickup')
         break
-      case 'hide':
-        if (!held) return
-        p.targetId = held.id
-        Object.assign(held, {
-          state: 'HIDDEN',
-          owner: '',
-          spot: t.spot,
-          x: spots[t.id].x,
-          y: spots[t.id].y,
-          z: spots[t.id].z,
-        })
+      case 'clean':
+      case 'hide': {
+        const clean = t.op === 'clean'
+        const item = clean ? s.items[t.id] : held
+        if (!item || role !== 'Hosteler') return
+        if (clean) {
+          if (held || item.brokenAt === undefined || item.state !== 'EXPOSED') return
+          item.spot = 'Cleaned up'
+        } else {
+          Object.assign(item, { spot: t.spot, x: spots[t.id].x, y: spots[t.id].y, z: spots[t.id].z })
+        }
+        p.targetId = item.id
+        item.state = 'HIDDEN'
+        item.owner = ''
         this.hides.set(id, (this.hides.get(id) || 0) + 1)
         if (s.items.every((i) => i.state === 'HIDDEN')) {
           s.keyOwner = p.id
           s.entry = true
           this.emit(p, 'keys', 22)
         }
-        animate('Hide_object')
-        this.noise(p, 5, t.id === 4 ? 'metal' : 'hide')
+        animate(clean ? 'Pick_up' : 'Hide_object')
+        this.noise(p, 5, clean ? 'sweep' : t.id === 4 ? 'metal' : 'hide')
         break
+      }
       case 'door': {
         p.targetId = t.id
         const i = t.id,
@@ -352,7 +356,9 @@ export class Match {
       now >= deadline ||
       s.players.every((p) => this.roles.get(p.id) !== 'Hosteler' || p.caught || p.escaped)
     ) {
-      const remaining = s.items.filter((i) => i.state !== 'HIDDEN').map((i) => items[i.id].label)
+      const remaining = s.items
+        .filter((i) => i.state !== 'HIDDEN')
+        .map((i) => (i.brokenAt !== undefined ? 'Broken glass' : items[i.id].label))
       const hidden = 8 - remaining.length
       const escaped = s.players.filter((p) => p.escaped).length
       this.results = {
@@ -428,7 +434,9 @@ export class Match {
         else this.noise(p, p.crouch ? 0.2 : input.sprint ? 4 : 1.5, 'step')
       }
     }
-    this.physics.step(s.items, now, (i, volume) => this.noise(i, volume, items[i.id].sound))
+    this.physics.step(s.items, now, (i, volume) =>
+      this.noise(i, volume, i.brokenAt !== undefined ? 'shatter' : items[i.id].sound),
+    )
   }
   dispose() {
     this.physics.dispose()

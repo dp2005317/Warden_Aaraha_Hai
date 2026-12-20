@@ -1,3 +1,4 @@
+import { lightMaterials } from './graphics/Lighting'
 import { Profile } from './graphics/Profile'
 import { buildWing } from './Wing'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
@@ -30,7 +31,7 @@ import {
 } from '../../../shared/scene'
 import { look, eye, type Player } from '../../../shared/game'
 import { useSettings } from '../stores/settings'
-import { latest, useSession } from '../stores/session'
+import { latest, serverTime, useSession } from '../stores/session'
 import { models } from './assets'
 import { glare, rain, reflector } from './graphics/Atmosphere'
 import { finishSurfaces } from './graphics/Surfaces'
@@ -38,7 +39,10 @@ import { Locomotion } from './firstPerson/Locomotion'
 import { ShoulderCamera } from './thirdPerson/ShoulderCamera'
 import { Actor } from './actors'
 import { hud, install, interpolated, localPlayer } from './controller'
-import { audioFrame } from './audio'
+import { audioFrame, rainPhase, pauseScene } from './audio'
+import { skyLight, roomDust, windowRain } from './graphics/Weather'
+import { brokenGlass } from './graphics/Glass'
+import { contactHeight } from './graphics/Contact'
 
 const up = new T.Vector3(0, 1, 0)
 class Beam {
@@ -81,8 +85,9 @@ class Beam {
       this.halo = glare(0.39, 0.6)
       group.add(this.halo)
     }
-    if (local || p.warden) this.light.map = reflector(!p.warden)
+    if (p.warden) this.light.map = reflector(false)
     this.light.shadow.autoUpdate = false
+    this.light.shadow.needsUpdate = true
     if (!local && !p.warden) shadow = Math.min(384, shadow)
 
     this.light.shadow.mapSize.setScalar(shadow || 256)
@@ -107,7 +112,8 @@ class Beam {
     selected: boolean,
     changed: boolean,
   ) {
-    const acquired = selected && !this.light.castShadow
+    const wasLit = this.light.intensity > 0
+    const acquired = selected && (!this.light.castShadow || !wasLit)
     this.light.castShadow = selected
     this.light.intensity = p.flash && !p.escaped && !p.caught && p.online ? (p.warden ? 51 : 13) : 0
     this.volume.visible = vol && !!this.light.intensity
@@ -115,7 +121,10 @@ class Beam {
     if (!this.light.intensity) return
     const e = eye(p),
       d = look(p)
-    const v = this.axis.lerp(this.scratch.copy(d), 1 - Math.exp(-dt * 24)).normalize()
+    // Aim from the lamp lens towards the view ray. Reset stale direction
+    // after toggling the light instead of sweeping across the room.
+    if (!wasLit || acquired || this.axis.dot(d) < -0.85) this.axis.copy(d)
+    const v = this.axis
     const o = this.light.position
     const lens = this.lens
       .set(p.warden ? 0 : -0.023, p.warden ? 0 : 0.062, p.warden ? 0.142 : 0.015)
@@ -128,6 +137,10 @@ class Beam {
     }
     if (visible(e, lens, boxes, 0.001)) o.copy(lens)
     else o.copy(e)
+    let focus = 2.6
+    for (const b of boxes) focus = Math.min(focus, ray(e, d, b))
+    const aim = this.scratch.copy(d).multiplyScalar(Math.max(0.82, focus)).add(e).sub(o).normalize()
+    v.lerp(aim, 1 - Math.exp(-dt * 27)).normalize()
     let offset = 0.018
     for (const b of boxes) offset = Math.min(offset, Math.max(0, ray(o, v, b) - 0.032))
     o.addScaledVector(v, offset)
@@ -154,7 +167,7 @@ class Beam {
   dispose() {
     this.volume.geometry.dispose()
     this.volume.material.dispose()
-    this.light.map?.dispose()
+    if (this.p.warden) this.light.map?.dispose()
     this.light.dispose()
     this.halo?.geometry.dispose()
     this.halo?.material.dispose()
@@ -247,6 +260,10 @@ function makeWorld(scene: T.Scene, camera: T.PerspectiveCamera, id: string, shad
     g.add(actor.root)
     beams.set(p.id, new Beam(p, g, shadows, p.id === id))
   }
+  // Lend the phone projection to the nearest student light. Keep the count
+  // of projected shadow maps constant even when another player takes over.
+  const phoneMap = reflector(true)
+  const phoneHolder = [...beams.values()].find((b) => !b.p.warden)
   const shoulder = new ShoulderCamera()
   const locomotion = new Locomotion()
   const storm = rain(shadows >= 1024 ? 1650 : 480)
@@ -266,9 +283,19 @@ function makeWorld(scene: T.Scene, camera: T.PerspectiveCamera, id: string, shad
   const desk = new T.SpotLight(0xffbb78, 4, 5.9, 1.32, 0.63, 1.72)
   desk.position.set(-0.65, 1.215, -6.416)
   desk.target.position.set(-0.4, 0.3, -5.8)
+  // A second cached map grounds the books, props and hands in the small pool
+  // of warm light. Restrict its frustum and updates to the desk end of 207.
+  desk.castShadow = shadows >= 1024
+  desk.shadow.autoUpdate = false
+  desk.shadow.needsUpdate = true
+  desk.shadow.mapSize.setScalar(shadows >= 2048 ? 1024 : 512)
+  desk.shadow.camera.near = 0.085
+  desk.shadow.normalBias = 0.005
+  desk.shadow.bias = -0.00038
   const bulb = glare(0.49, 0.61)
   bulb.position.set(-0.678, 1.279, -6.392)
   g.add(desk, desk.target, bulb)
+  const bounce = lamp(0, 0, 0, 0xffcc97, 0, 2.55)
   const night = lamp(0.54, 2.35, -6.94, 0x89c6e6, 5, 6)
   const bleed = lamp(0.16, 0.16, -0.03, 0xff2212, 0.76, 2.9)
   const red = lamp(-1.26, 2.54, 0.52, 0xff321f, 9, 3.36)
@@ -291,17 +318,27 @@ function makeWorld(scene: T.Scene, camera: T.PerspectiveCamera, id: string, shad
         entry.room >= 0 &&
         doors[5 + entry.room] <= 0.001 &&
         (viewer.z < 2.85 || wingIndex(viewer.x) !== entry.room)
-      const weight = outside ? 0 : 1 - T.MathUtils.smoothstep(range, l.distance + 1, l.distance + 5)
+      const doorway =
+        entry.room >= 0 && !(viewer.z > 2.85 && wingIndex(viewer.x) === entry.room)
+          ? T.MathUtils.smoothstep(doors[5 + entry.room], 0, 0.25)
+          : 1
+      const weight = outside
+        ? 0
+        : doorway * (1 - T.MathUtils.smoothstep(range, l.distance + 1, l.distance + 5))
       entry.priority = (weight * l.intensity) / (1 + range * range)
     }
     ranked.sort((a, b) => b.priority - a.priority)
     for (let i = 0; i < lamps.length; i++) {
       const { source, priority } = ranked[i]
+      // Fade each lamp to zero as it crosses the last available slot.
+      // Swapping two similar priorities must not pop a wall from red to blue.
+      const cutoff = ranked[lamps.length]?.priority ?? 0
       const slot = lamps[i]
       slot.position.copy(source.position)
       slot.distance = source.distance
       slot.color.copy(source.color)
-      slot.intensity = source.intensity * T.MathUtils.smoothstep(priority, 0, 0.028)
+      slot.intensity =
+        source.intensity * T.MathUtils.smoothstep(priority, cutoff, cutoff + Math.max(0.026, cutoff * 0.32))
     }
   }
   const key = new T.SpotLight(0xa5bfd3, 14, 11, 1.29, 0.87, 1.8)
@@ -314,30 +351,9 @@ function makeWorld(scene: T.Scene, camera: T.PerspectiveCamera, id: string, shad
   key.shadow.bias = -0.00018
   key.shadow.normalBias = 0.012
   g.add(key, key.target)
-  const specks = new T.BufferGeometry()
-  specks.setAttribute(
-    'position',
-    new T.Float32BufferAttribute(
-      Array.from({ length: shadows ? 1000 : 240 }, () => [
-        Math.random() * 8 - 4,
-        Math.random() * 3.1 + 0.1,
-        -Math.random() * 9.5 + 2.48,
-      ]).flat(),
-      3,
-    ),
-  )
-  const dust = new T.Points(
-    specks,
-    new T.PointsMaterial({
-      color: '#ffe3bb',
-      size: 0.006,
-      opacity: 0.105,
-      transparent: true,
-      depthWrite: false,
-      blending: T.AdditiveBlending,
-    }),
-  )
-  g.add(dust)
+  const glass = windowRain()
+  const dust = roomDust(shadows ? 1900 : 470)
+  g.add(glass.pane, dust.mesh)
   // Soft contact under the cots and furniture, independent of the shadow preset.
   const blob = document.createElement('canvas')
   blob.width = blob.height = 128
@@ -365,17 +381,39 @@ function makeWorld(scene: T.Scene, camera: T.PerspectiveCamera, id: string, shad
     shadow(0.54 * x, 0.004, -5.72, 1.42, 1.77)
   }
   rooms.forEach((room, i) => wing.interiors[i].push(shadow(room.bed, 0.004, 5.85, 1.46, 2.81)))
+  // Penumbra widens with the distance of the occluder above the floor.
+  const penumbra = new T.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    vertexShader: `varying vec2 patchUV;
+      void main(){patchUV=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader: `varying vec2 patchUV;
+      void main(){
+        float s=patchUV.y;
+        float d=length(vec2((patchUV.x-.5)/(.12+.39*s),max(.0,.17-s)*5.8));
+        float edge=1.-smoothstep(.36-.25*s,1.,d);
+        float fade=(1.-smoothstep(.48,1.,s))*smoothstep(0.,.16,s);
+        gl_FragColor=vec4(.001,.002,.004,edge*fade*(.61-.35*s));
+      }`,
+  })
   const feet = new Map(
     Array.from(actors.keys(), (id) => [
       id,
-      [shadow(0, 0.005, 0, 0.35, 0.53), shadow(0, 0.005, 0, 0.35, 0.53), shadow(0, 0.003, 0, 1.09, 0.86)],
+      [
+        shadow(0, 0.005, 0, 0.35, 0.53),
+        shadow(0, 0.005, 0, 0.35, 0.53),
+        shadow(0, 0.003, 0, 1.09, 0.86),
+        new T.Mesh(shadowGeo, penumbra),
+      ],
     ]),
   )
+  for (const patches of feet.values()) g.add(patches[3])
   const shade = items.map((m) => shadow(0, 0, 0, m.w * 1.9, m.d * 2.1))
   let currentLight = false,
     switched = 0,
     adapted = 0
-  const foot = new T.Vector3()
+  const foot = new T.Vector3(),
+    attention = new T.Vector3()
   const placing = new Map<number, string>()
   const reflections = new Map<T.MeshStandardMaterial, number>()
   const previousDoors: number[] = []
@@ -385,18 +423,41 @@ function makeWorld(scene: T.Scene, camera: T.PerspectiveCamera, id: string, shad
     rotation: new T.Quaternion(),
     state: '',
   }))
+  const shards = brokenGlass()
+  g.add(shards.group)
+  lightMaterials(g)
   const itemRotation = new T.Quaternion()
-  function frame(t: number, dt: number) {
+  let nextKey = 0,
+    nextDesk = 0,
+    deskDirty = false,
+    keyDirty = false,
+    settling = 0,
+    deskSettling = 0
+  let lastThird = false,
+    t = 0
+  function frame(dt: number) {
     const s = latest()
     if (!s) return
-    if (s.paused) return
+    if (s.paused) {
+      pauseScene(true)
+      return
+    }
+    pauseScene(false)
+    t += dt
     const controls = useSettings.getState()
     const me = locomotion.update(localPlayer(s, dt), dt, t, controls.motion),
       smooth = interpolated(s, me),
       boxes = solids(smooth.doors)
     const player = smooth.players.find((p) => p.warden && p.online)
-    audioFrame(me, player, s.doors, s.light)
+    const urgency = s.phase === 'playing' ? 1 - T.MathUtils.smoothstep(s.ends - s.time, 0, 20000) : 0
+    audioFrame(me, player, s.doors, Math.max(urgency, s.entry ? 0.52 : 0))
+    const sky = controls.motion ? skyLight(rainPhase()) : 0
     storm.time.value = t
+    glass.pane.visible = me.z < 0.4 && controls.textures < 2
+    glass.uniforms.time.value = t
+    glass.uniforms.sky.value = sky
+    dust.uniforms.time.value = t
+    dust.uniforms.lengthM.value = 0
     wing.frame(t, !!s.keyOwner, s.unlocked, smooth.doors, me.x, me.z)
     animations.update(dt)
     fan.rotation.z = t * 2.05
@@ -417,13 +478,16 @@ function makeWorld(scene: T.Scene, camera: T.PerspectiveCamera, id: string, shad
     adapted = T.MathUtils.damp(adapted, lit, lit ? 3.2 : 1.45, dt)
     for (const m of tubes) m.emissive.setHex(lit > 0.5 ? 0xcce2ff : 0x0)
     for (const l of strips) l.intensity = lit * (24 - 7 * adapted)
-    key.intensity = 4.8 + lit * 17
+    key.intensity = 5.6 + lit * 22
     hemi.intensity = 0.39 + adapted * 0.29
-    night.intensity = 5.2 + Math.sin(t * 0.63) * 0.27
+    night.intensity = 7.65 + Math.sin(t * 0.63) * 0.27 + sky * 17
+    night.color.setRGB(0.25 + 0.27 * sky, 0.56 + 0.21 * sky, 1)
+    key.intensity += sky * 5
+    hemi.intensity += sky * 0.095
+    desk.color.setRGB(1, 0.48 + 0.024 * Math.sin(t * 2.7), 0.205)
     desk.intensity = 3.65 + 0.09 * Math.sin(t * 12)
     red.intensity = 5.2 + Math.sin(t * 8) * 0.33 + (Math.sin(t * 3.37) > 0.987 ? -4.8 : 0)
-    bleed.intensity = 0.25 + s.doors[0] * 1.3
-    dust.position.set(Math.sin(t * 0.17) * 0.19, Math.sin(t * 0.28) * 0.12, Math.cos(t * 0.18) * 0.15)
+    bleed.intensity = 0.25 + smooth.doors[0] * 1.3
     camera.position.set(me.x, locomotion.height, me.z)
     camera.rotation.set(me.pitch, me.yaw, locomotion.roll, 'YXZ')
     camera.fov = T.MathUtils.radToDeg(
@@ -433,14 +497,15 @@ function makeWorld(scene: T.Scene, camera: T.PerspectiveCamera, id: string, shad
     camera.updateMatrixWorld()
     const view = hud.getState()
     const third = shoulder.update(camera, boxes, view.third, view.side, dt, smooth.players, me)
-    placeLights(camera.position, smooth.doors)
     const ambient = me.z < 0.16 ? 0.14 + 0.32 * adapted : me.z > 3 ? 0.21 : 0.16
     scene.environmentIntensity = T.MathUtils.damp(scene.environmentIntensity, ambient, 5, dt)
     for (const [m, intensity] of reflections)
       m.envMapIntensity = (intensity * scene.environmentIntensity) / 0.46
-    fill.intensity = third ? 0.76 : 0.082
-    fill.distance = third ? 1.54 : 1.33
-    fill.position.set(third ? -0.19 : -0.22, third ? 0.32 : 0.3, third ? -0.32 : -0.04)
+    fill.intensity = T.MathUtils.damp(fill.intensity, third ? 0.76 : 0.097, 14, dt)
+    fill.distance = T.MathUtils.damp(fill.distance, third ? 1.54 : 1.33, 14, dt)
+    fill.position.x = T.MathUtils.damp(fill.position.x, third ? -0.19 : -0.22, 14, dt)
+    fill.position.y = T.MathUtils.damp(fill.position.y, third ? 0.32 : 0.3, 14, dt)
+    fill.position.z = T.MathUtils.damp(fill.position.z, third ? -0.32 : -0.04, 14, dt)
     // Keep a clear line of sight at arm's length. Ignore people behind us
     // and on the other side of a door, even when they are very close.
     let tuck = 0
@@ -481,8 +546,13 @@ function makeWorld(scene: T.Scene, camera: T.PerspectiveCamera, id: string, shad
         prev.online !== p.online ||
         prev.escaped !== p.escaped
       ) {
+        if (p.z < -3.35 || (prev && prev.z < -3.35)) deskSettling = t + 0.3
         previousPoses.set(p.id, { ...p })
         changed = true
+      }
+      if (p.online && !p.escaped && p.action && s.time - p.actionAt < 800) {
+        changed = true
+        if (p.z < -3.35) deskSettling = t + 0.22
       }
       if (!p.flash || !p.online || p.escaped || p.caught || !wing.visible(p.x, p.z)) continue
       const distance = p.id === id ? -1 : Math.hypot(p.x - me.x, p.z - me.z)
@@ -491,6 +561,9 @@ function makeWorld(scene: T.Scene, camera: T.PerspectiveCamera, id: string, shad
         selected = p.id
       }
     }
+    const chosen = beams.get(selected || id)
+    const phone = chosen && !chosen.p.warden ? chosen : phoneHolder
+    for (const beam of beams.values()) if (!beam.p.warden) beam.light.map = beam === phone ? phoneMap : null
     for (const item of smooth.items) {
       const prev = previousItems[item.id]
       if (
@@ -498,13 +571,28 @@ function makeWorld(scene: T.Scene, camera: T.PerspectiveCamera, id: string, shad
         prev.position.distanceToSquared(item) > 0.0004 ||
         prev.rotation.angleTo(itemRotation.fromArray(item.rot)) > 0.06
       ) {
+        if (prev.position.z < -3.35 || item.z < -3.35) deskSettling = t + 0.38
         prev.position.copy(item)
         prev.rotation.fromArray(item.rot)
         prev.state = item.state
         changed = true
       }
     }
-    if (changed) key.shadow.needsUpdate = true
+    changed ||= third !== lastThird
+    if (changed) settling = t + 0.22
+    keyDirty ||= changed || t < settling
+    deskDirty ||= desk.castShadow && t < deskSettling
+    if (keyDirty && t >= nextKey) {
+      key.shadow.needsUpdate = true
+      nextKey = t + 1 / 36
+      keyDirty = false
+    }
+    if (deskDirty && t >= nextDesk) {
+      desk.shadow.needsUpdate = true
+      nextDesk = t + 1 / 24
+      deskDirty = false
+    }
+    lastThird = third
     for (const remote of smooth.players) {
       const local = remote.id === id,
         p = local ? me : remote
@@ -522,7 +610,18 @@ function makeWorld(scene: T.Scene, camera: T.PerspectiveCamera, id: string, shad
           : undefined
       if (putting && putting.state === 'HIDDEN' && !held) placing.set(putting.id, p.id)
       const carried = held ?? putting
+      const cleaning =
+        p.action === 'Pick_up' && p.targetId !== undefined && s.items[p.targetId]?.brokenAt !== undefined
       const stress = player ? Math.max(0, 1 - Math.hypot(p.x - player.x, p.z - player.z) / 5) : 0
+      // Keep the gaze target at the player's eyes across both camera modes.
+      const nearby = !local && !p.caught && Math.hypot(me.x - p.x, me.z - p.z) < 3.5
+      const viewer =
+        nearby && visible(eye(p), eye(me), boxes) ? attention.set(me.x, locomotion.height, me.z) : undefined
+      if (!local) {
+        const metres = Math.hypot(camera.position.x - p.x, camera.position.z - p.z)
+        actor.portrait.setDistance(metres)
+        actor.setGearDistance(metres)
+      }
       actor.frame(
         p,
         s.time,
@@ -535,8 +634,9 @@ function makeWorld(scene: T.Scene, camera: T.PerspectiveCamera, id: string, shad
         p.warden ? Number(s.entry) : stress,
         controls.motion,
         undefined,
-        carried,
+        cleaning ? s.items[p.targetId!] : carried,
         locomotion.height,
+        viewer,
       )
       if (third && !local && ![eye(p), { ...p, y: p.y + 0.77 }].some((pt) => visible(eye(me), pt, boxes))) {
         actor.root.visible = false
@@ -544,6 +644,22 @@ function makeWorld(scene: T.Scene, camera: T.PerspectiveCamera, id: string, shad
       feet.get(p.id)!.forEach((patch, i) => {
         patch.visible = actor.root.visible
         if (!patch.visible) return
+        if (i === 3) {
+          // Use the dominant practical light in each room. Clip the long axis
+          // against solid geometry so shadows stop at closed doors and walls.
+          const hall = p.z >= 0 && p.z < 3
+          const x = p.x - (hall ? -1.26 : p.z > 0 ? rooms[wingIndex(p.x)].x : 0.54)
+          const z = p.z - (hall ? 0.52 : p.z > 0 ? 8.75 : -6.94)
+          const d = Math.hypot(x, z) || 0.001
+          const dir = { x: x / d, y: 0, z: z / d }
+          let length = Math.min(2.45, 0.72 + d * 0.38) * (p.crouch ? 0.62 : 1) * (1 - 0.26 * adapted)
+          const start = { x: p.x, y: p.y + 0.04, z: p.z }
+          for (const b of boxes) length = Math.min(length, ray(start, dir, b))
+          patch.position.set(p.x + dir.x * length * 0.38, p.y + 0.0035, p.z + dir.z * length * 0.38)
+          patch.scale.set(1.04 + length * 0.19, length * 1.24, 1)
+          patch.rotation.set(-Math.PI / 2, Math.atan2(-dir.x, -dir.z), 0, 'YXZ')
+          return
+        }
         const at =
           i === 2 ? actor.body.position : actor.bones.get(i ? 'FootR' : 'FootL')!.getWorldPosition(foot)
         const f = i === 2 ? 0 : 0.071
@@ -555,22 +671,49 @@ function makeWorld(scene: T.Scene, camera: T.PerspectiveCamera, id: string, shad
         }
       })
       const gear = actor.holding
-      beams
-        .get(p.id)
-        ?.frame(
-          p,
-          dt,
-          boxes,
-          controls.beams,
-          p.warden ? gear.torch : gear.phone,
-          camera.position,
-          selected === p.id,
-          changed,
-        )
+      beams.get(p.id)?.frame(
+        p,
+        dt,
+        boxes,
+        controls.beams,
+        p.warden ? gear.torch : gear.phone,
+        camera.position,
+        // Keep a shadow slot reserved when every torch is off. Switching
+        // the local torch can then reuse the already compiled PBR shaders.
+        selected ? selected === p.id : local,
+        changed,
+      )
     }
+    const primary = beams.get(selected)
+    let reflected = 0
+    if (primary?.light.intensity) {
+      const { light, axis } = primary
+      let hit = 5
+      for (const box of boxes) hit = Math.min(hit, ray(light.position, axis, box))
+      if (hit < 5) {
+        bounce.position.copy(light.position).addScaledVector(axis, Math.max(0, hit - 0.22))
+        bounce.color.copy(light.color).multiplyScalar(0.87)
+        reflected = Math.min(0.89, light.intensity * 0.039) * (1 - T.MathUtils.smoothstep(hit, 0.52, 5))
+      }
+    }
+    bounce.intensity = T.MathUtils.damp(bounce.intensity, reflected, 26, dt)
+    placeLights(camera.position, smooth.doors)
+    if (primary?.volume.visible) {
+      dust.uniforms.source.value.copy(primary.light.position)
+      dust.uniforms.axis.value.copy(primary.axis)
+      dust.uniforms.lengthM.value = primary.volume.scale.y
+      dust.uniforms.tint.value.copy(primary.light.color)
+    }
+    shards.group.visible = false
     for (const i of smooth.items) {
-      const m = props[i.id],
-        spec = items[i.id]
+      const m = props[i.id]
+      if (i.brokenAt !== undefined) {
+        m.visible = shade[i.id].visible = false
+        if (i.state === 'EXPOSED' && wing.visible(i.x, i.z))
+          shards.update(i, (serverTime() - i.brokenAt) / 1000, boxes)
+        continue
+      }
+      const spec = items[i.id]
       const owner = i.owner || placing.get(i.id)
       m.visible = !!owner || (i.state !== 'HIDDEN' && wing.visible(i.x, i.z))
       const glint =
@@ -594,12 +737,13 @@ function makeWorld(scene: T.Scene, camera: T.PerspectiveCamera, id: string, shad
       } else {
         m.position.set(i.x, i.y, i.z)
         m.quaternion.set(...i.rot)
-        const y = i.y - spec.h / 2
-        sh.position.set(
-          i.x,
-          y > 0.815 ? 0.84 : y > 0.615 && (i.z > 3 || Math.abs(i.x) > 2.68) ? 0.637 : 0.004,
-          i.z,
-        )
+        if (sh.visible) {
+          const contact = contactHeight(i, m.quaternion, spec, boxes)
+          sh.position.set(i.x, contact.height, i.z)
+          sh.visible = contact.weight > 0.01
+          sh.scale.set(spec.w * 1.9 * contact.weight, spec.d * 2.1 * contact.weight, 1)
+          sh.rotation.z = m.rotation.y
+        }
       }
     }
   }
@@ -614,6 +758,7 @@ function makeWorld(scene: T.Scene, camera: T.PerspectiveCamera, id: string, shad
           if (o instanceof T.Mesh) o.material.dispose()
         })
       for (const b of beams.values()) b.dispose()
+      phoneMap.dispose()
       for (const lamp of [...sources, ...lamps]) lamp.dispose()
       wing.dispose()
       clearSurfaces()
@@ -625,10 +770,12 @@ function makeWorld(scene: T.Scene, camera: T.PerspectiveCamera, id: string, shad
       key.dispose()
       desk.dispose()
       tex.dispose()
+      penumbra.dispose()
       shadowMat.dispose()
       shadowGeo.dispose()
-      specks.dispose()
-      dust.material.dispose()
+      shards.dispose()
+      glass.dispose()
+      dust.dispose()
       camera.remove(fill)
       fill.dispose()
       g.remove(camera)
@@ -681,7 +828,24 @@ function Scene() {
     }
   }, [gl, scene, world])
   useEffect(() => () => world.dispose(), [world])
-  useFrame(({ clock }, dt) => world.frame(clock.elapsedTime, Math.min(0.065, dt)))
+  const warmed = useRef<typeof world | null>(null)
+  useFrame((_, dt) => {
+    world.frame(Math.min(0.065, dt))
+    if (scene.environment && warmed.current !== world) {
+      // Compile hidden shoulder, torch and glass programs during the role reveal.
+      // Match the linear render target used by the post-processing composer.
+      warmed.current = world
+      const prev = gl.getRenderTarget()
+      const target = new T.WebGLRenderTarget(1, 1)
+      try {
+        gl.setRenderTarget(target)
+        gl.compile(scene, camera)
+      } finally {
+        gl.setRenderTarget(prev)
+        target.dispose()
+      }
+    }
+  })
   return <primitive object={world.group} dispose={null} />
 }
 function NormalBudget({ economy }: { economy: boolean }) {
@@ -727,7 +891,7 @@ function Post({ economy }: { economy: boolean }) {
       <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
       <HueSaturation saturation={-0.14} />
       {s.aa && s.preset !== 3 ? <FXAA /> : <></>}
-      <Vignette offset={0.19} darkness={0.72} />
+      <Vignette offset={0.2} darkness={0.62} />
       {s.grain ? <Noise opacity={0.027} blendFunction={BlendFunction.SOFT_LIGHT} /> : <></>}
     </EffectComposer>
   )
@@ -736,9 +900,9 @@ function Scale() {
   const [economy, setEconomy] = useState(false)
   const s = useSettings(),
     { setDpr } = useThree(),
-    stats = useRef({ duration: 0, count: 0, scale: 1 })
+    stats = useRef({ duration: 0, count: 0, scale: 1, fast: 0 })
   useEffect(() => {
-    stats.current = { duration: 0, count: 0, scale: 1 }
+    stats.current = { duration: 0, count: 0, scale: 1, fast: 0 }
     setEconomy(false)
     setDpr(s.resolution / 100)
   }, [s.resolution, setDpr])
@@ -752,12 +916,13 @@ function Scale() {
     // slow interval before suspending expensive full-screen passes.
     if (fps < 32 && a.scale < 0.9) setEconomy(true)
     if (fps > 57 && a.scale >= 0.99) setEconomy(false)
-    const scale = T.MathUtils.clamp(
-      a.scale + (fps < 30 ? -0.18 : fps < 44 ? -0.08 : fps > 57 ? 0.04 : 0),
-      0.59,
-      1,
-    )
+    // Target a 16.7 ms frame. Use the existing pixel budget, keeping materials,
+    // shadows and post settings intact. Require sustained headroom to step up.
+    a.fast = fps >= 59.3 ? a.fast + 1 : 0
+    const adjust = fps < 30 ? -0.18 : fps < 47 ? -0.1 : fps < 57 ? -0.045 : a.fast >= 3 ? 0.035 : 0
+    const scale = T.MathUtils.clamp(a.scale + adjust, 0.59, 1)
     if (scale !== a.scale) {
+      a.fast = 0
       a.scale = scale
       setDpr(Math.max(0.5, (s.resolution / 100) * scale))
     }

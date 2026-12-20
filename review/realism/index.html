@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Warden Aa Raha Hai! · Room 207</title>
+<style>
+:root{color-scheme:dark;background:#101215;color:#eae6df;font:15px/1.45 system-ui,sans-serif}
+body{max-width:1230px;margin:clamp(18px,4vw,52px) auto;padding:0 4vw}
+header,footer,nav,.labels{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,footer,.labels{justify-content:space-between}
+span,small{font:600 12px/1.4 system-ui;letter-spacing:.13em;color:#dda283;text-transform:uppercase}
+h1{font:400 clamp(25px,3vw,46px) Georgia;margin:.25em 0} p{color:#adaeac;margin:.3em 0 1.3em}
+nav{gap:6px;margin:15px 0 12px}button{font:inherit;cursor:pointer;background:#232629;border:1px solid #393c3f;color:#dedede;padding:7px 12px;border-radius:4px}
+button[aria-pressed=true]{color:#111;background:#ebc49b}
+figure{position:relative;aspect-ratio:16/9;margin:0 0 1em;overflow:hidden;background:#050505;--split:40%}
+img,input,i{position:absolute;inset:0;width:100%;height:100%;margin:0}
+#before{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+i{left:var(--split);width:2px;background:#fffbefbb;pointer-events:none}
+i:before{content:"↔";position:absolute;top:50%;transform:translate(-48%,-50%);background:#fff4de;border-radius:50%;color:black;padding:4px 9px;font:600 18px/1.5 system-ui}
+input{opacity:0;cursor:ew-resize}figure:focus-within{outline:2px solid #ebc49b}
+a{color:#f1c69a}.labels{margin-bottom:7px}footer{font-size:13px;color:#afafaf}
+</style>
+<header><div><span>Block C &nbsp; / &nbsp; Room 207</span><h1>Warden Aa Raha Hai!</h1></div><small>In-game comparisons</small></header>
+<nav aria-label="Scenes"></nav>
+<div class="labels"><small>Before</small><small>After</small></div>
+<figure>
+<img id="after" alt="Updated game">
+<img id="before" alt="Previous game">
+<i></i>
+<input type="range" min="0" max="100" value="40" aria-label="Move the comparison divider">
+</figure>
+<p id="caption"></p>
+<footer>Staged views in Chrome on High. Rain, poses and adaptive resolution vary between runs. <a>Open updated frame</a></footer>
+<script>
+const shots=[
+['04-warden','Warden','Compare the eyes, collar and rain behind the Warden.'],
+['39-torch','Flashlight','Compare the bright patch on the uniform at close range.'],
+['01-night','Night','Look at the cool light near the window and the warm pool under the desk lamp.'],
+['02-corridor','Corridor','Compare reflections along the worn tile and damp plaster.'],
+['18-glasses','Student','Check the eyes behind the frames and the fabric of the shirt.'],
+['09-shoulder','Shoulder','Check the lamp, floor reflections and shoulder framing.'],
+['25-group','Group','Distant heads use lighter geometry while retaining their expressions.']]
+const get=s=>document.querySelector(s)
+function openShot(i){
+  const [file,label,caption]=shots[i]
+  for(const side of ['before','after'])get('#'+side).src=side+'/'+file+'.jpg'
+  get('a').href=get('#after').src
+  get('#caption').textContent=caption
+  document.querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-pressed',j===i))
+}
+shots.forEach((s,i)=>{const b=document.createElement('button'); b.textContent=s[1];b.onclick=()=>openShot(i);get('nav').append(b)})
+get('input').oninput=e=>get('figure').style.setProperty('--split',e.target.value+'%')
+openShot(0)
+</script>
+</html>

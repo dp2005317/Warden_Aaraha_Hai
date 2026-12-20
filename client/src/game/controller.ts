@@ -310,6 +310,7 @@ export function interpolated(s: State, me: Player) {
     items: s.items.map((item, j) => {
       const prev = a.items[j],
         next = b.items[j]
+      if (item.brokenAt !== undefined) return item
       if (item.state !== 'EXPOSED' || prev.state !== 'EXPOSED' || next.state !== 'EXPOSED') return item
       if (
         prev.x === next.x &&

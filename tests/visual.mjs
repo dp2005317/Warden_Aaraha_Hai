@@ -161,6 +161,7 @@ try {
             y: [0.955, 0.875, 0.026, 0.076, 0.686, 0.746, 0.868, 0.844][id],
             z: [-6.28, -6.12, -2.25, -3.45, -2.65, -2.72, -6.12, -6.12][id],
           }))
+          if (extra.shatter) Object.assign(items[5], { brokenAt: time - 1200, x: 0, y: 0.028, z: -3.72 })
           session.frames.splice(0, session.frames.length, {
             time,
             phase: 'playing',
@@ -295,6 +296,18 @@ try {
       await stage('32-packet', 0, -2.42, 0, -0.12, { hold: 4, inspect: true })
       await stage('33-charger', 0, -2.42, 0, -0.12, { hold: 6, inspect: true })
       await stage('34-pouch', 0, -2.42, 0, -0.12, { hold: 7, inspect: true })
+      await stage('40-shoes', 0, -2.84, 0, -0.88, {
+        light: true,
+        me: { crouch: true },
+        student: { x: -0.24, z: -3.73, yaw: -2.25, crouch: false },
+        warden: { x: 0.39, z: -3.73, yaw: 2.57, crouch: false },
+      })
+      await stage('41-glass', 0, -2.84, 0, -0.9, { light: true, me: { crouch: true }, shatter: true })
+      await stage('42-stride', 0, -1.4, 0, -0.31, {
+        light: true,
+        student: { x: -0.52, z: -3.58, yaw: 1.57, vx: -2, gait: 0.68 },
+        warden: { x: 0.65, z: -3.73, yaw: 2.83, vz: 1.3, gait: 0.06 },
+      })
       await stage('25-group', 0, -1.24, 0, -0.29, {
         light: true,
         student: { x: -0.93, z: -3.58, yaw: -2.78 },

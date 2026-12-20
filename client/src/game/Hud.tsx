@@ -207,7 +207,8 @@ export function Hud() {
           {held && (
             <>
               <strong>{items[held.id].label}</strong>
-              <kbd>{keyName(bindings.Drop)}</kbd> Drop　 <kbd>RMB</kbd> Inspect
+              <kbd>{keyName(bindings.Drop)}</kbd> {items[held.id].sound === 'glass' ? 'Drop & break' : 'Drop'}
+              　 <kbd>RMB</kbd> Inspect
             </>
           )}
           {!held && !p.caught && !p.escaped && (
@@ -240,7 +241,8 @@ export function Hud() {
               <div className="checklist">
                 {s.items.map((i) => (
                   <div key={i.id} className={i.state === 'HIDDEN' ? 'done' : ''}>
-                    {items[i.id].label} {i.state === 'EXPOSED' && <small>{locationOf(i)}</small>}
+                    {i.brokenAt !== undefined ? 'Broken glass' : items[i.id].label}{' '}
+                    {i.state === 'EXPOSED' && <small>{locationOf(i)}</small>}
                   </div>
                 ))}
               </div>

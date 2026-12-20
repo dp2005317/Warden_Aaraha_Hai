@@ -1,3 +1,5 @@
+import { gearDetail } from './graphics/Detail'
+import { fitFootwear, tailorLegs } from './characters/Footwear'
 import * as T from 'three'
 import { clone } from 'three/addons/utils/SkeletonUtils.js'
 import { type Player, clamp, type Point } from '../../../shared/game'
@@ -19,6 +21,11 @@ export class Actor {
   clips: T.AnimationClip[]
   action?: T.AnimationAction
   portrait: Portrait
+  setGearDistance: (metres: number) => void
+  private footwear: ReturnType<typeof fitFootwear>
+  private travel = new T.Vector3()
+  private walkWeight = 0
+  private runWeight = 0
   pack?: ReturnType<typeof fitPack>
   holding: Holding
   meshes: { mesh: T.SkinnedMesh; full: number; cropped: number }[] = []
@@ -26,6 +33,7 @@ export class Actor {
   reset: ((save: boolean) => void)[] = []
   crouch = 0
   yaw?: number
+  private breathing = Math.random() * Math.PI * 2
   constructor(p: Player, detail = true) {
     const model = models[characterKey(p)]
     this.body = clone(model.scene)
@@ -72,6 +80,7 @@ export class Actor {
       for (let k = 0; k < index.count; k += 3) {
         const a = index.getX(k),
           bone = o.skeleton.bones[joints.getX(a)].name
+        if (/^Foot/.test(bone) && !/^(denim|khaki)$/.test(o.material.name)) continue
         // The old watch case, face and band were all rigid on the left forearm.
         if (/^Forearm\.?L$/.test(bone) && /^(strap|steel|iron|linen)$/.test(o.material.name)) continue
         if (bone === 'Head') {
@@ -104,16 +113,24 @@ export class Actor {
         o.visible = false
         return
       }
-      if (head.length || body.length !== index.count) {
+      const trousers = /^(denim|khaki)$/.test(o.material.name)
+      if (trousers || head.length || body.length !== index.count) {
         o.geometry = geo.clone()
+        if (trousers) tailorLegs(o.geometry)
         o.geometry.setIndex(body.concat(head))
         this.meshes.push({ mesh: o, full: body.length + head.length, cropped: body.length })
       }
     })
+    this.footwear = fitFootwear(this.body, p.warden)
     if (!p.warden) this.pack = fitPack(this.body, this.portrait.spring)
     this.mixer = new T.AnimationMixer(this.body)
     this.holding = new Holding(this.body, skin, detail)
     this.holding.mount(this.root)
+    const parts: T.Mesh[] = this.holding.hands.map((h) => h.mesh)
+    this.pack?.mesh.traverse((o) => {
+      if (o instanceof T.Mesh) parts.push(o)
+    })
+    this.setGearDistance = gearDetail(parts)
     if (!p.warden) {
       const n = p.skin % 5
       this.body.scale.set([0.96, 1, 0.995, 0.94, 1.04][n], [0.975, 1.02, 0.994, 1.033, 0.96][n], 1)
@@ -133,6 +150,7 @@ export class Actor {
     stage?: T.Vector3,
     item?: Point,
     cameraHeight?: number,
+    viewer?: T.Vector3,
   ) {
     if (this.pack) this.pack.mesh.visible = !first
     this.portrait.head.visible = !first
@@ -196,6 +214,26 @@ export class Actor {
       this.body.position.x += Math.sin(p.yaw) * back
       this.body.position.z += Math.cos(p.yaw) * back
     }
+    const pulse = gait * Math.PI * 2
+    this.walkWeight = T.MathUtils.damp(this.walkWeight, walking ? 1 : 0, walking ? 17 : 13, dt)
+    this.runWeight = T.MathUtils.damp(this.runWeight, T.MathUtils.smoothstep(speed, 2.6, 3.94), 11, dt)
+    if (moving) {
+      const direction = new T.Vector3(p.vx / speed, 0, p.vz / speed)
+      if (this.travel.lengthSq() < 0.01 || this.walkWeight < 0.06) this.travel.copy(direction)
+      else this.travel.lerp(direction, 1 - Math.exp(-dt * 24))
+    }
+    const yaw = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), this.yaw)
+    const local = this.travel.clone().applyQuaternion(yaw.clone().invert())
+    const sway = Math.sin(pulse) * this.walkWeight
+    const drive = this.walkWeight * (1 - 0.45 * this.crouch)
+    // Transfer weight over the planted side. Head counter-rotation keeps sight level.
+    hips.position.x += sway * 0.016
+    hips.position.y -= drive * (0.011 + 0.013 * Math.cos(pulse * 2))
+    hips.rotateY(0.048 * Math.cos(pulse) * drive)
+    bone('Chest').rotateY(-0.082 * Math.cos(pulse) * drive)
+    const bank = -0.029 * sway + local.x * drive * 0.069
+    bone('Spine').rotateZ(bank)
+    head.rotateZ(-0.74 * bank)
     const lean = p.warden ? this.crouch : 0
     if (p.warden) {
       hips.position.y -= lean * 0.51
@@ -208,25 +246,53 @@ export class Actor {
     bone('Chest').rotateY(twist * 0.38)
     head.rotateX(-p.pitch * 0.52 - lean * 0.37)
     if (p.warden && lean > 0.02) bone('UpperArmL').rotateX(0.76 * lean)
-    this.portrait.update(t, dt, p, alarm)
+    // The existing walk clips own the stride. Layer a small independent
+    // breathing cycle only onto resting poses, including crouched idles.
+    const exertion = Math.max(alarm, 1 - p.stamina / 100)
+    this.breathing += dt * (1.7 + exertion * 1.95)
+    if (!first && !action) {
+      const rest = 1 - T.MathUtils.smoothstep(speed, 0.12, 1.62)
+      const rise = rest * Math.sin(this.breathing) * (0.007 + 0.009 * exertion)
+      bone('Chest').rotateX(rise)
+      head.rotateX(-0.46 * rise)
+      head.rotateZ(rest * 0.011 * Math.sin(0.72 * this.breathing))
+    }
     this.body.updateMatrixWorld(true)
-    // Solve the supporting legs in the horizontal travel direction, independent of gaze.
-    if (walking || this.crouch > 0.02) {
-      const yaw = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), p.yaw)
-      for (const side of ['L', 'R']) {
-        const foot = bone('Foot' + side)
-        const phase = (gait + (side === 'L' ? 0 : 0.5)) % 1
-        const stride = p.crouch ? 0.47 : speed > 2.85 ? 0.94 : 0.77
-        const along = (phase < 0.5 ? 0.5 - 2 * phase : -0.5 * Math.cos((phase - 0.5) * Math.PI * 2)) * stride
-        const lift = (speed > 2.85 ? 0.18 : 0.086) * Math.max(0, -Math.sin(phase * 2 * Math.PI))
+    this.portrait.update(t, dt, p, alarm, viewer)
+    // One contact per half-cycle. Keep the stance flat, then roll off the
+    // ball of the foot and lead the next landing with the heel.
+    const stride = T.MathUtils.lerp(0.77 + 0.17 * this.runWeight, 0.47, this.crouch)
+    const sideStep = Math.abs(local.x)
+    const forward = -local.z
+    const travel = this.travel.clone().multiplyScalar(stride * this.walkWeight)
+    const weight = Math.max(this.walkWeight, this.crouch)
+    const step = T.MathUtils.smoothstep
+    if (weight > 0.002)
+      this.footwear.feet.forEach(({ bone: foot, bind }, i) => {
+        const phase = (gait + i * 0.5) % 1
+        const sign = i ? 1 : -1
+        const swing = Math.max(0, -Math.sin(phase * 2 * Math.PI))
+        const along = phase < 0.5 ? 0.5 - 2 * phase : -0.5 * Math.cos((phase - 0.5) * Math.PI * 2)
+        const push = step(phase, 0.37, 0.55) * (1 - step(phase, 0.55, 0.79))
+        const land = step(phase, 0.78, 0.96) + 1 - step(phase, 0, 0.105)
+        const roll =
+          forward *
+          ((0.204 + this.runWeight * 0.16) * land - (0.39 + this.runWeight * 0.24) * push) *
+          (1 - 0.64 * this.crouch) *
+          this.walkWeight
+        const lift = (0.066 + 0.073 * this.runWeight) * swing * (1 - 0.44 * this.crouch) * this.walkWeight
+        const pivot = Math.max(0.073 * Math.sin(roll), -0.186 * Math.sin(roll)) - 0.098 * (1 - Math.cos(roll))
         const point = new T.Vector3(
-          (side === 'L' ? -1 : 1) * (0.122 + 0.043 * this.crouch),
-          0.099 + (walking ? lift : 0),
+          sign * (0.125 + 0.04 * this.crouch + 0.025 * sideStep * drive),
+          0.098 + pivot + lift,
           0,
         )
           .applyQuaternion(yaw)
           .add(this.body.position)
-        if (walking) point.addScaledVector(new T.Vector3(p.vx, 0, p.vz).normalize(), along)
+          .addScaledVector(travel, along)
+        // Bound cross-steps on strafes so the swinging leg passes outside the knee.
+        const lateral = sign * local.x * along * stride * this.walkWeight
+        if (lateral < -0.088) point.add(new T.Vector3(sign * (-0.088 - lateral), 0, 0).applyQuaternion(yaw))
         for (const b of boxes) {
           const top = b.y + b.h / 2
           if (
@@ -235,18 +301,27 @@ export class Actor {
             Math.abs(point.x - b.x) < b.w / 2 &&
             Math.abs(point.z - b.z) < b.d / 2
           )
-            point.y = Math.max(point.y, top + 0.098)
+            point.y = Math.max(point.y, top + 0.098 + lift + pivot)
         }
         const normal = foot.getWorldQuaternion(new T.Quaternion())
-        solve(foot, point, new T.Vector3(side === 'L' ? -0.13 : 0.13, 0, -1).applyQuaternion(yaw))
-        orient(foot, normal)
-      }
-    }
+        const shoe = new T.Quaternion()
+          .setFromEuler(
+            new T.Euler(roll, Math.PI + this.yaw! - sign * 0.065 - local.x * 0.19 * drive, 0, 'YXZ'),
+          )
+          .multiply(bind)
+        const blend = step(weight, 0, 0.68)
+        solve(foot, point, new T.Vector3(sign * 0.13, 0, -1).applyQuaternion(yaw), blend)
+        orient(foot, normal.slerp(shoe, blend))
+      })
     let target = stage
     if (lean > 0.02 && !stage)
       target = new T.Vector3(-0.24, 0.43, -0.45)
         .applyAxisAngle(new T.Vector3(0, 1, 0), p.yaw)
         .add(this.body.position)
+    if (action === 'Pick_up' && id < 0 && item) {
+      const side = Math.sin((age / 760 - 0.5) * Math.PI) * 0.14
+      target = new T.Vector3(side, 0.02, 0).applyQuaternion(yaw).add(item)
+    }
     if (action === 'Switch_light') target = new T.Vector3().copy(rocker)
     if (/^Open_|Peek/.test(action) && p.targetId !== undefined) {
       const i = p.targetId,
@@ -286,6 +361,7 @@ export class Actor {
     this.mixer.stopAllAction()
     this.mixer.uncacheRoot(this.body)
     this.portrait.dispose()
+    this.footwear.dispose()
     this.pack?.dispose()
     this.holding.dispose()
     for (const m of this.meshes) m.mesh.geometry.dispose()

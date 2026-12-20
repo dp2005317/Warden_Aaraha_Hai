@@ -166,10 +166,16 @@ export function bindHead(body: T.Object3D, role: number, far: boolean, expressio
   joint.add(head)
   const morphs: T.Mesh[] = []
   const materials: T.Material[] = []
+  // Both Blender exports use the same local axes, UV layout and shape key
+  // order. Swap only geometry, keeping one actor, expression and material set.
+  const alternate = low ? undefined : models.heads_far?.scene
+  const lod: { mesh: T.Mesh; near: T.BufferGeometry; far: T.BufferGeometry }[] = []
   const skin = dermis(expression, role)
   head.traverse((o) => {
     if (!(o instanceof T.Mesh)) return
     const part = o.name.split('_')[0]
+    const reduced = alternate?.getObjectByName(o.name + '_Far')
+    if (reduced instanceof T.Mesh) lod.push({ mesh: o, near: o.geometry, far: reduced.geometry })
     switch (part) {
       case 'Dermis':
       case 'Ears':
@@ -216,5 +222,12 @@ export function bindHead(body: T.Object3D, role: number, far: boolean, expressio
     if (o.morphTargetInfluences) morphs.push(o)
     materials.push(o.material)
   })
-  return { head, morphs, materials }
+  let distant = false
+  function setDistance(metres: number) {
+    const next = metres > (distant ? 1.93 : 2.32)
+    if (next === distant) return
+    distant = next
+    for (const part of lod) part.mesh.geometry = next ? part.far : part.near
+  }
+  return { head, morphs, materials, setDistance }
 }

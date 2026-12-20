@@ -13,6 +13,7 @@ import {
 import {
   limitTravel,
   fixed,
+  local,
   hinge,
   hingeNames,
   wing,
@@ -242,6 +243,8 @@ export class Physics {
   }
   step(inventory: Item[], time: number, impact: (i: Item, volume: number) => void) {
     this.world.step(this.queue)
+    // A bottle starts out on a random prop pad. Only a released bottle can break.
+    let broken: Item | undefined
     this.queue.drainContactForceEvents((event) => {
       for (const [id, drop] of this.dropped) {
         const body = this.bodies[id],
@@ -255,11 +258,15 @@ export class Physics {
         const soft = /Bed|Blanket|Pillow/.test(surface)
         const amount = drop.loud ? clamp(35 + impulse * 4, 35, 50) : clamp(5 + Math.sqrt(impulse) * 13, 5, 35)
         this.dropped.delete(id)
+        if (m.node === 'amber_bottle') {
+          broken = inventory[id]
+          continue
+        }
         impact(inventory[id], amount * (soft ? 0.34 : 1))
       }
     })
     for (const i of inventory) {
-      if (i.state !== 'EXPOSED') continue
+      if (i.state !== 'EXPOSED' || i.brokenAt !== undefined) continue
       const b = this.bodies[i.id],
         pos = b.translation(),
         q = b.rotation()
@@ -286,6 +293,21 @@ export class Physics {
             Math.hypot(i.x - 1.64, i.z + 5.843) < 0.18))
       ) {
         this.recover(i)
+      }
+      if (i === broken) {
+        // Settle on the actual supporting surface, even for an edge or wall strike.
+        // Disable the rigid body after Rapier finishes draining its event queue.
+        let surface = 0
+        for (const box of fixed) {
+          const top = box.y + box.h / 2
+          if (top <= surface || top > i.y + 0.018) continue
+          const q = local(i, box)
+          if (Math.abs(q.x) <= box.w / 2 && Math.abs(q.z) <= box.d / 2) surface = top
+        }
+        b.setEnabled(false)
+        i.brokenAt = time
+        i.y = surface + 0.028
+        impact(i, 44)
       }
       if (time - (this.dropped.get(i.id)?.at ?? time) > 4000) this.dropped.delete(i.id)
     }

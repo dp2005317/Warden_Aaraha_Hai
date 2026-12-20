@@ -206,7 +206,7 @@ export function buildHand(skin: T.MeshStandardMaterial, detail: boolean, sculpt?
   }
   const material = skin.clone()
   material.vertexColors = true
-  material.roughness = 0.75
+  material.roughness = 0.65
   material.envMapIntensity = 0.4
   material.normalScale.multiplyScalar(0.52)
   material.color.multiply(new T.Color(0.87, 1.18, 1.42))
@@ -240,7 +240,7 @@ export function buildHand(skin: T.MeshStandardMaterial, detail: boolean, sculpt?
         .replace(
           '#include <roughnessmap_fragment>',
           `#include <roughnessmap_fragment>
-        roughnessFactor=mix(clamp(roughnessFactor,.56,.74),.39,nail);`,
+        roughnessFactor=mix(clamp(roughnessFactor,.47,.67),.39,nail);`,
         )
         .replace(
           '#include <opaque_fragment>',
@@ -259,15 +259,21 @@ export function buildHand(skin: T.MeshStandardMaterial, detail: boolean, sculpt?
   mesh.bind(new T.Skeleton(ordered))
   mesh.castShadow = mesh.receiveShadow = true
   mesh.frustumCulled = false
-  function pose(curl: number, point = false, key = -1) {
+  // The middle fingers close first. The opposing thumb settles last.
+  const flex = [0.18, 0.18, 0.18, 0.18, 0.18]
+  const response = [31, 39, 35, 27, 22]
+  function pose(target: number, point = false, key = -1, dt = 0, time = 0) {
     fingers.forEach(([base, mid, tip], i) => {
+      const slack = key === -1 && time ? 0.018 * Math.sin(time * (1.84 + i * 0.061) + i * 0.87) : 0
+      const curl = (flex[i] = dt ? T.MathUtils.damp(flex[i], target + slack, response[i], dt) : target)
       if (i === 4) {
         base.rotation.set(0.32 - 0.19 * curl, 0.48 + 0.52 * curl, -0.14, 'YXZ')
         if (key === -1) {
           const close = T.MathUtils.smoothstep(curl, 0.32, 0.8)
           base.rotation.set(0.68 - 0.47 * close, 0.38 + 0.59 * curl, 0.11 - 0.25 * close, 'YXZ')
         }
-        if (key === 8) base.rotation.set(0.31, 1.22, -0.24, 'YXZ')
+        if (key === 8) base.rotation.set(0.31 + 0.017 * Math.sin(time * 2.31), 1.22, -0.24, 'YXZ')
+        if (key === 5) base.rotation.set(0.26, 1.13, -0.22, 'YXZ')
         if (key === 2) base.rotation.set(0.25, 1.24, 0, 'YXZ')
         mid.rotation.y = -0.13 - 0.55 * curl
         tip.rotation.y = -0.14 - 0.51 * curl
@@ -284,6 +290,12 @@ export function buildHand(skin: T.MeshStandardMaterial, detail: boolean, sculpt?
         base.rotation.set((1.35 - i) * 0.175 * (1 - c), 0.028 + c * 0.94, (i - 1.5) * 0.048)
         mid.rotation.y = 0.09 + c * 1.24
         tip.rotation.y = 0.04 + c * 0.84
+        if (key === 5 || key === 3) {
+          // Four contact points along the curved wall of the bottle or can.
+          base.rotation.y = curl * (1.04 + 0.046 * i)
+          mid.rotation.y = curl * (1.21 + 0.052 * i)
+          tip.rotation.y = curl * (0.79 + 0.037 * i)
+        }
         if (key === 2) {
           base.rotation.y = 0.52
           mid.rotation.y = 0.42

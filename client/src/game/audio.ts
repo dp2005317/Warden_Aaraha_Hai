@@ -10,22 +10,29 @@ let ctx: AudioContext,
   fx: GainNode,
   bed: GainNode,
   score: GainNode,
-  buzz: GainNode,
   hiss: AudioBuffer,
   reverb: ConvolverNode
 let listener: Point | undefined,
   doors = [0, 0, 0, 0, 0],
   nextBeat = 0,
-  nextBreath = 0,
-  nextWind = 0
+  nextBreath = 0
+let scenePaused = false
+
+export function pauseScene(paused: boolean) {
+  if (scenePaused === paused || !ctx) return
+  scenePaused = paused
+  recordings.pause(paused)
+  mix()
+}
+
 function mix() {
   if (!ctx) return
   const s = useSettings.getState()
   for (const [node, v] of [
     [master, s.volume],
     [fx, s.effects],
-    [bed, s.ambient],
-    [score, s.music],
+    [bed, scenePaused ? 0 : s.ambient],
+    [score, scenePaused ? 0 : s.music],
   ] as const)
     node.gain.setTargetAtTime(v / 100, ctx.currentTime, 0.05)
 }
@@ -68,32 +75,6 @@ export function unlock() {
   wet.gain.value = 0.22
   reverb.connect(wet)
   wet.connect(fx)
-  function hum(freq: number, gain: number, out: AudioNode) {
-    const g = ctx.createGain()
-    g.gain.value = gain
-    const osc = ctx.createOscillator()
-    osc.frequency.value = freq
-    osc.connect(g)
-    g.connect(out)
-    osc.start()
-    return g
-  }
-  hum(48, 0.013, bed)
-  hum(49.35, 0.008, bed)
-  hum(73.41, 0.007, score)
-  hum(36.71, 0.015, score)
-  buzz = hum(100, 0, bed)
-  const wind = ctx.createBufferSource()
-  wind.buffer = hiss
-  wind.loop = true
-  const lp = ctx.createBiquadFilter()
-  lp.frequency.value = 220
-  const g = ctx.createGain()
-  g.gain.value = 0.062
-  wind.connect(lp)
-  lp.connect(g)
-  g.connect(bed)
-  wind.start()
 }
 function pulse(
   bus: AudioNode,
@@ -178,32 +159,22 @@ export function sound({ source, kind, strength }: Sound) {
     if (kind === 'boot')
       for (const freq of [2380, 3120, 4240])
         pulse(pan, freq, freq * 0.98, 0.023, 0.19 + Math.random() * 0.13, 0.035 + Math.random() * 0.07)
-  } else if (['glass', 'metal', 'can', 'keys', 'alert', 'locker'].includes(kind)) {
-    if (kind === 'alert' || (kind === 'keys' && strength === 20)) {
-      recordings.play('breath', fx, 0.19, 0.92)
-    }
-    if (kind === 'keys' && recordings.play('keys', pan, 0.52, 0.96)) return
-    const tone =
-      kind === 'glass'
-        ? 2674
-        : kind === 'metal'
-          ? 710
-          : kind === 'can'
-            ? 1260
-            : kind === 'locker'
-              ? 327
-              : 2010
-    for (let j = 0; j < 5; j++)
-      pulse(
-        pan,
-        tone * (1 + j * 0.42),
-        tone * (0.95 + j * 0.42),
-        volume * 0.27,
-        0.46 + j * 0.07,
-        j * j * 0.021,
-      )
-    pulse(pan, 420, 72, volume, 0.51, 0, true)
-    if (kind === 'alert') for (let j = 0; j < 3; j++) pulse(pan, 170, 58, 0.54, 0.3, j * 0.37)
+  } else if (kind === 'alert' || kind === 'keys') {
+    recordings.foreground()
+    if (kind === 'alert' || strength === 20) recordings.play('breath', fx, 0.19, 0.92)
+    if (kind === 'alert') recordings.play('knock', pan, 0.74, 0.83)
+    else recordings.play('keys', pan, 0.52, 0.96)
+  } else if (kind === 'sweep') {
+    recordings.play('shatter', pan, 0.41, 0.79, 0.23, 0.95)
+  } else if (kind === 'shatter') {
+    recordings.foreground()
+    recordings.play('shatter', pan, 0.88, 0.94 + Math.random() * 0.09)
+  } else if (kind === 'metal' || kind === 'can') {
+    recordings.play(kind === 'metal' ? 'kettle' : 'can', pan, volume * 1.24, 0.84 + Math.random() * 0.19)
+  } else if (kind === 'locker' || kind === 'close') {
+    recordings.play(kind === 'locker' ? 'locker' : 'latch', pan, 0.52, 0.87 + Math.random() * 0.17)
+  } else if (kind === 'switch' || kind === 'click') {
+    recordings.play('switch', pan, kind === 'switch' ? 0.4 : 0.25, strength > 4 ? 1 : 0.83)
   } else if (kind === 'door') {
     if (recordings.play('creak', pan, 0.34, 0.8 + Math.random() * 0.28)) return
     pulse(pan, 94, 151, 0.13, 1.06)
@@ -214,23 +185,26 @@ export function sound({ source, kind, strength }: Sound) {
     pulse(fx, 310, 32, 0.45, 1.88)
     pulse(fx, 1950, 72, 0.54, 1.4, 0.01, true)
   } else {
-    pulse(pan, kind === 'close' ? 120 : 730, 85, volume, 0.29)
+    pulse(pan, 170, 85, volume, 0.29)
     pulse(pan, 1800, 320, volume, 0.35, 0, true)
   }
 }
-export function audioFrame(p?: Player, warden?: Player, angles = doors, light = false) {
+export function rainPhase() {
+  return recordings?.rainPhase() ?? 0
+}
+export function audioFrame(p?: Player, warden?: Player, angles = doors, pressure = 0) {
   if (!ctx) return
   listener = p && eye(p)
   doors = p ? angles : []
-  buzz.gain.setTargetAtTime(light ? 0.018 : 0, ctx.currentTime, 0.12)
   if (!p || !listener) {
+    pauseScene(false)
     recordings.leave()
-    nextBeat = nextBreath = nextWind = 0
+    nextBeat = nextBreath = 0
     return
   }
   const danger = !p.warden && warden ? Math.max(0, 1 - distance(p, warden) / 6.2) : 0
   const nearWindow = Math.min(1, Math.max(0, (-p.z - 2) / 4.6))
-  recordings.scene(bed, score, nearWindow, danger)
+  recordings.scene(bed, score, nearWindow, danger, pressure)
   const dir = look(p),
     l = ctx.listener
   if (l.positionX) {
@@ -247,23 +221,11 @@ export function audioFrame(p?: Player, warden?: Player, angles = doors, light = 
   const t = ctx.currentTime
   if (t > nextBreath) {
     const tension = Math.max(1 - p.stamina / 100, warden && !p.warden ? 1 - distance(p, warden) / 5 : 0)
-    const gain = 0.008 + 0.038 * tension
-    pulse(bed, 870, 1330, gain, 0.64, 0, true)
-    pulse(bed, 1230, 510, gain * 1.23, 0.93, 0.73, true)
-    nextBreath = t + 3.65 - 1.81 * tension
-  }
-  if (t > nextWind) {
-    pulse(bed, 440, 790, 0.038, 1.5, 0, true)
-    pulse(bed, 635, 300, 0.05, 1.6, 1.37, true)
-    if (Math.random() < 0.45) for (let n = 0; n < 4; n++) pulse(bed, 4160, 4050, 0.005, 0.09, n * 0.21)
-    nextWind = t + 3.38
+    if (tension > 0.13) recordings.pant(bed, tension)
+    nextBreath = t + (tension > 0.13 ? 3.67 - 1.8 * tension : 0.27)
   }
   if (!p.warden && warden && t > nextBeat) {
-    const intensity = danger
-    if (intensity) {
-      pulse(fx, 85, 44, intensity * 0.19, 0.22)
-      pulse(fx, 73, 40, intensity * 0.14, 0.2, 0.155)
-    }
-    nextBeat = t + 1.02 - 0.6 * intensity
+    if (danger > 0.18) recordings.play('heart', fx, danger * 0.44, 0.92 + 0.26 * danger)
+    nextBeat = t + (danger > 0.18 ? 1.01 - 0.45 * danger : 0.16)
   }
 }

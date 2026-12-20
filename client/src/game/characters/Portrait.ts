@@ -15,9 +15,22 @@ export class Portrait {
   start = -1
   double = false
   turn = 0
+  private fixation = new T.Vector2()
+  private glanceAt = 0
+  private breath = Math.random() * Math.PI * 2
+  setDistance: (metres: number) => void
+  private strain = 0
+  private view = new T.Vector3()
+  // Transform the viewer into head space after the neck has been posed.
+  // Never change the aim used for reports, catching or walking.
+  private attend(point?: T.Vector3) {
+    if (!point) this.view.set(0, 0, 0)
+    else this.head.worldToLocal(this.view.copy(point))
+  }
   constructor(p: Player, root: T.Object3D, far: boolean) {
     const rig = bindHead(root, p.warden ? 2 : p.skin % 2, far, this)
     this.head = rig.head
+    this.setDistance = rig.setDistance
     this.morphs = rig.morphs
     for (const mat of rig.materials) this.materials.add(mat)
     root.traverse((o) => {
@@ -85,8 +98,11 @@ export class Portrait {
             float fold = rest.z - .39*across + .027*sin(19.*rest.x+12.*rest.z) + .17*rest.y;
             float tension = .12+.39*smoothstep(.18,.29,across)
               +.48*(1.-smoothstep(.015,.17,abs(rest.z-1.08)));
-            float crease = sin(58.*fold)*tension;
-            diffuseColor.rgb *= .97+.055*crease;
+            float crease = (sin(58.*fold)+.31*cos(127.*fold-.8*sin(23.*across)))*tension;
+            vec2 twill = vec2(rest.x+.51*rest.y,rest.z+.39*rest.y)*2380.;
+            float thread = sin(twill.x+.33*twill.y)*cos(twill.y);
+            float weave = thread*(1.-smoothstep(1.,3.1,length(fwidth(twill))));
+            diffuseColor.rgb *= .975+.059*crease+.093*weave;
             `,
           )
           shader.fragmentShader = shader.fragmentShader.replace(
@@ -94,7 +110,10 @@ export class Portrait {
             `
             float seam = smoothstep(.94,1.3,rest.z)*(1.-smoothstep(.065,.155,length(rest.xy)));
             float velvet = pow(1.-abs(dot(normal,normalize(vViewPosition))),3.);
-            outgoingLight=(outgoingLight+.24*velvet*reflectedLight.directDiffuse)*(1.-.46*seam);
+            // Roll off near-field flashlight highlights without clipping the fabric colour.
+            vec3 cloth=outgoingLight+.27*velvet*reflectedLight.directDiffuse;
+            float peak=max(cloth.r,max(cloth.g,cloth.b));
+            outgoingLight=cloth*(1.-.46*seam)/(1.+.49*max(0.,peak-.47));
             #include <opaque_fragment>
           `,
           )
@@ -102,7 +121,8 @@ export class Portrait {
       }
     })
   }
-  update(t: number, dt: number, p: Player, alarm: number) {
+  update(t: number, dt: number, p: Player, alarm: number, viewer?: T.Vector3) {
+    this.attend(viewer)
     if (!this.next) this.next = t + 1.4 + Math.random() * 2.7
     if (t >= this.next) {
       this.start = t
@@ -111,10 +131,31 @@ export class Portrait {
     }
     const age = t - this.start
     this.blink.value = Math.max(0, Math.min(1, age / 0.064, (0.187 - age) / 0.109))
-    this.gaze.value.set(
-      0.58 * Math.sin(t * 1.57) + 0.29 * Math.tanh(6 * Math.sin(t * 2.3)),
-      0.34 * Math.sin(t * 1.23) + p.pitch * 1.4,
+    if (t >= this.glanceAt) {
+      this.glanceAt = t + 0.49 + Math.random() * (1.85 - 0.78 * alarm)
+      this.fixation.set((Math.random() - 0.5) * 1.2, (Math.random() - 0.5) * 0.56)
+    }
+    const v = this.view
+    const focus =
+      v.z > 0.12
+        ? (1 - T.MathUtils.smoothstep(Math.abs(v.x) / v.z, 0.26, 0.63)) *
+          (1 - T.MathUtils.smoothstep(v.z, 1.3, 3.45))
+        : 0
+    const x = T.MathUtils.lerp(
+      this.fixation.x,
+      T.MathUtils.clamp((v.x / Math.max(0.12, v.z)) * 8, -2.35, 2.35),
+      focus,
     )
+    const y = T.MathUtils.lerp(
+      this.fixation.y + p.pitch * 1.3,
+      T.MathUtils.clamp((v.y / Math.max(0.12, v.z)) * 8, -1.55, 1.55),
+      focus,
+    )
+    this.gaze.value.x = T.MathUtils.damp(this.gaze.value.x, x, 24, dt)
+    this.gaze.value.y = T.MathUtils.damp(this.gaze.value.y, y, 24, dt)
+    this.strain = T.MathUtils.damp(this.strain, Math.max(alarm, 1 - p.stamina / 100), 4, dt)
+    this.breath += dt * (1.84 + this.strain * 2.05)
+
     this.wet.value = T.MathUtils.damp(this.wet.value, Math.max(alarm, 1 - p.stamina / 100), 0.63, dt)
     const turn = T.MathUtils.clamp(Math.sin(p.yaw - this.turn) / Math.max(dt, 0.01), -4, 4)
     this.turn = p.yaw
@@ -129,7 +170,7 @@ export class Portrait {
         Blink: this.blink.value,
         Alarm: p.warden ? 0 : p.caught ? 0.94 : 0.31 * alarm,
         Scowl: p.warden ? 0.02 + alarm * 0.14 : p.crouch ? 0.23 : 0,
-        JawOpen: p.warden ? 0.03 : 0.06 + alarm * (0.21 + 0.06 * Math.sin(t * 5)),
+        JawOpen: p.warden ? 0.03 : 0.05 + this.strain * (0.18 + 0.1 * Math.sin(this.breath)),
       }
       for (const [key, value] of Object.entries(values)) {
         const i = f.morphTargetDictionary[key]

@@ -39,20 +39,42 @@ export class ShoulderCamera {
       room = Math.min(room, Math.max(0, ray(eye, offset, box, 0.14) - 0.015))
       focus = Math.min(focus, ray(eye, aim, box))
     }
-    // A shoulder camera must not travel through the Warden when backing up.
+    // Sweep a camera boom against other visible bodies, including teammates.
+    // Limit each cylinder vertically so a crouched player can pass underneath.
     for (const other of players) {
-      if (!local || other.warden === local.warden || !other.online || other.escaped || other.caught) continue
+      if (
+        !local ||
+        other === local ||
+        (local.id && other.id === local.id) ||
+        !other.online ||
+        other.escaped ||
+        other.caught
+      )
+        continue
       const dx = other.x - eye.x,
         dz = other.z - eye.z
       const along = dx * offset.x + dz * offset.z,
         lengthSq = offset.x ** 2 + offset.z ** 2
       if (along <= 0 || lengthSq < 1e-6) continue
       const disc = along * along - lengthSq * (dx * dx + dz * dz - 0.43 ** 2)
-      if (disc >= 0) room = Math.min(room, Math.max(0, (along - Math.sqrt(disc)) / lengthSq))
+      if (disc < 0) continue
+      const near = Math.max(0, (along - Math.sqrt(disc)) / lengthSq)
+      const far = Math.min(room, (along + Math.sqrt(disc)) / lengthSq)
+      if (near > far) continue
+      const base = (other.y ?? 0) - 0.08
+      const crown = base + (other.crouch ? 1.4 : 2.03)
+      if (Math.abs(offset.y) < 1e-6) {
+        if (eye.y >= base && eye.y <= crown) room = near
+      } else {
+        const bottom = (base - eye.y) / offset.y,
+          top = (crown - eye.y) / offset.y
+        const enter = Math.max(near, Math.min(bottom, top))
+        if (enter <= Math.min(far, Math.max(bottom, top))) room = enter
+      }
     }
     // Pull in immediately if a door closes. Require a little extra clearance
     // before extending again to avoid chatter at the edge of a doorway.
-    this.clear = enabled && room > (this.clear ? 0.49 : 0.57) && offset.y > (this.clear ? -0.84 : -0.79)
+    this.clear = enabled && room > (this.clear ? 0.55 : 0.62) && offset.y > (this.clear ? -0.84 : -0.79)
     const target = this.clear ? room : 0
     this.distance = Math.min(room, damp(this.distance, target, target > this.distance ? 9 : 14, dt))
     if (this.distance < 0.002) {

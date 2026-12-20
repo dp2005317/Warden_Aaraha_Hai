@@ -216,7 +216,7 @@ export function visible(from: Point, to: Point, boxes: Box[], slack = 0.025) {
   return !boxes.some((b) => ray(from, dir, b) < limit)
 }
 export type Target = {
-  op: 'pick' | 'hide' | 'report' | 'exit' | 'door' | 'switch' | 'catch' | 'hint'
+  op: 'clean' | 'pick' | 'hide' | 'report' | 'exit' | 'door' | 'switch' | 'catch' | 'hint'
   id: number
   label: string
   spot?: string
@@ -283,12 +283,17 @@ export function target(p: Player, state: State, role: Role): Target | undefined 
   }
   if (!held && role === 'Hosteler') {
     const pick = state.items
-      .filter((i) => i.state === 'EXPOSED' && aimed(i, Math.max(0.095, items[i.id].w * 0.64), 2.42))
+      .filter(
+        (i) =>
+          i.state === 'EXPOSED' &&
+          aimed(i, i.brokenAt !== undefined ? 0.26 : Math.max(0.095, items[i.id].w * 0.64), 2.42),
+      )
       .sort(
         (a, b) =>
           distance(a, advance(origin, dir, distance(a, origin))) -
           distance(b, advance(origin, dir, distance(b, origin))),
       )[0]
+    if (pick?.brokenAt !== undefined) return { op: 'clean', id: pick.id, label: 'Clean up broken glass' }
     if (pick) return { op: 'pick', id: pick.id, label: 'Pick up ' + items[pick.id].label.toLowerCase() }
   }
   if (aimed(rocker, 0.15, 1.95))

@@ -1,3 +1,4 @@
+import { prepareDetail } from './graphics/Detail'
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js'
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
@@ -38,7 +39,9 @@ export function preload(renderer?: WebGLRenderer): Promise<void> {
     'equipment/warden_torch',
     'equipment/hand',
     'equipment/pack',
-    level < 2 ? 'portraits/heads' : 'portraits/heads_far',
+    'equipment/footwear',
+    'portraits/heads_far',
+    ...(level < 2 ? ['portraits/heads'] : []),
   ]
   const parts = [...files, 'atlas'].map(() => 0)
   const update = () =>
@@ -78,7 +81,8 @@ export function preload(renderer?: WebGLRenderer): Promise<void> {
       update()
     }),
   ])
-    .then(() => {
+    .then(async () => {
+      await prepareDetail([models.hand.scene, models.pack.scene])
       parts[files.length] = 1
       update()
       // The exporter reuses named maps in multiple GLBs. Only pool matching resolution and colour space.

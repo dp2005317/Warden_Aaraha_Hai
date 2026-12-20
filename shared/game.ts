@@ -46,6 +46,7 @@ export type Player = Pose & {
 export type Item = Point & {
   id: number
   rot: [number, number, number, number]
+  brokenAt?: number
   state: 'EXPOSED' | 'HELD' | 'HIDDEN'
   owner: string
   spot: string

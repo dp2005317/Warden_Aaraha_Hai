@@ -1,7 +1,26 @@
 // Source links and edit notes are shipped next to the local recordings.
-const clips = ['shoes', 'boots', 'creak', 'keys', 'impact', 'breath', 'rain', 'dread'] as const
+const clips = [
+  'shoes',
+  'boots',
+  'creak',
+  'keys',
+  'impact',
+  'breath',
+  'shatter',
+  'latch',
+  'locker',
+  'switch',
+  'knock',
+  'kettle',
+  'can',
+  'heart',
+  'pant',
+  'rain',
+  'corridor',
+  'pursuit',
+] as const
 type Clip = (typeof clips)[number]
-type Loop = 'rain' | 'dread'
+type Loop = 'rain' | 'corridor' | 'pursuit'
 
 export class Recordings {
   private buffers = new Map<Clip, AudioBuffer>()
@@ -9,6 +28,9 @@ export class Recordings {
   private loops = new Map<Loop, { source: AudioBufferSourceNode; gain: GainNode }>()
   private nextMix = 0
   private nextKeys = 0
+  private rainStart = 0
+  private duckUntil = 0
+  private breath = 0
 
   constructor(private ctx: AudioContext) {
     // Never delay input or replay a late download out of sync with a footfall.
@@ -16,7 +38,7 @@ export class Recordings {
   }
 
   private async load(name: Clip) {
-    const ext = name === 'dread' || name === 'rain' ? 'mp3' : 'wav'
+    const ext = name === 'corridor' || name === 'pursuit' || name === 'rain' ? 'mp3' : 'wav'
     try {
       const response = await fetch('/audio/' + name + '.' + ext)
       if (!response.ok) throw Error(String(response.status))
@@ -39,7 +61,17 @@ export class Recordings {
     return true
   }
 
+  pant(bus: AudioNode, exertion: number) {
+    this.breath = (this.breath + 1 + Math.floor(Math.random() * 5)) % 6
+    this.play('pant', bus, 0.038 + 0.123 * exertion, 0.91 + 0.21 * exertion, 2 * this.breath, 2)
+  }
+
+  foreground() {
+    this.duckUntil = this.ctx.currentTime + 0.52
+  }
+
   step(bus: AudioNode, heavy: boolean, strength: number) {
+    if (heavy) this.foreground()
     const clip = heavy ? 'boots' : 'shoes'
     // Each 400 ms slot holds one footfall with a short fade to silence.
     const previous = this.lastStep[clip]
@@ -66,20 +98,40 @@ export class Recordings {
       const gain = this.ctx.createGain()
       gain.gain.value = 0
       source.connect(gain).connect(bus)
+      if (name === 'rain') this.rainStart = this.ctx.currentTime
       source.start()
       channel = { source, gain }
       this.loops.set(name, channel)
     }
-    channel.gain.gain.setTargetAtTime(level, this.ctx.currentTime, 0.43)
+    channel.gain.gain.setTargetAtTime(
+      level,
+      this.ctx.currentTime,
+      this.ctx.currentTime < this.duckUntil ? 0.08 : 0.52,
+    )
   }
 
-  scene(ambient: AudioNode, score: AudioNode, nearWindow: number, danger: number) {
+  scene(ambient: AudioNode, score: AudioNode, nearWindow: number, danger: number, pressure: number) {
     if (this.ctx.currentTime < this.nextMix) return
     this.nextMix = this.ctx.currentTime + 0.1
     this.loop('rain', ambient, 0.113 + nearWindow * 0.098)
-    this.loop('dread', score, 0.064 + 0.22 * danger)
+    // Both stems run through quiet sections. No restart when the Warden crosses a threshold.
+    const space = this.ctx.currentTime < this.duckUntil ? 0.46 : 1
+    this.loop('corridor', score, space * (0.126 + pressure * 0.062 - danger * 0.04))
+    this.loop('pursuit', score, space * Math.max(pressure * 0.082, danger * 0.218))
   }
 
+  private pausedAt = 0
+  pause(paused: boolean) {
+    const now = this.ctx.currentTime
+    for (const { source } of this.loops.values()) source.playbackRate.setValueAtTime(paused ? 0 : 1, now)
+    if (paused) this.pausedAt = now
+    else if (this.loops.has('rain')) this.rainStart += now - this.pausedAt
+  }
+
+  rainPhase() {
+    const duration = this.loops.get('rain')?.source.buffer?.duration
+    return duration ? (this.ctx.currentTime - this.rainStart) % duration : 0
+  }
   leave() {
     const now = this.ctx.currentTime
     for (const { source, gain } of this.loops.values()) {
@@ -87,6 +139,6 @@ export class Recordings {
       source.stop(now + 0.31)
     }
     this.loops.clear()
-    this.nextKeys = this.nextMix = 0
+    this.nextKeys = this.nextMix = this.duckUntil = 0
   }
 }
