@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: warden-aa-raha-hai
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: sh scripts/render-start.sh
+    healthCheckPath: /health
+    autoDeployTrigger: 'off'
+    envVars:
+      - key: NODE_VERSION
+        value: '24.x'

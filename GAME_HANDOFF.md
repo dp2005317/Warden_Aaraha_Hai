@@ -1,0 +1,50 @@
+# Warden Aa Raha Hai! · Game handoff
+
+**Pitch** — The Warden is coming. A group of students has 90 seconds to hide eight banned objects and escape a hostel wing during a storm. One student is secretly working with the Warden.
+
+This is an existing browser game. A Node server runs the simulation, including solo practice. A browser renders the 3D world, predicts the local player's movement and interpolates the other players. No Blender installation is needed to play.
+
+## What a round feels like
+
+The players see the Room 207 opening film, then an illustrated menu. In practice, pick Easy, Normal, Hard or Nightmare to face an AI Warden alone. In multiplayer, fill five or six seats with human players and ready up. A private five-second reveal precedes the clock.
+
+| Role | Objective |
+| --- | --- |
+| 3 or 4 Hostelers | Search Rooms 204, 206, 207, 208 and 210. Hide all eight items. The last person to hide one gets the exit key. Unlock the gate past 210. Each Hosteler must escape individually. |
+| 1 Saboteur | Look like any student. Report a visible Hosteler within seven metres. Win if the Warden catches a reported target during the 12-second window. |
+| 1 Warden | Patrol and peek before inspection. Enter after 45 seconds, a full noise meter or the key appearing. Catch eligible students and prevent every escape. |
+
+Four items begin in Room 207. Each other room contains one. Look for the kettle, speaker, pizza box, energy drink, cigarette pack, bottle, charger and tablet pouch. Carry one at a time. Crouch to hide it under a bed, try an open almirah in 207 or use an appropriate bin. The kettle and pizza box are too large for bins. Running, switching lights and dropping objects can give you away.
+
+**Controls** — WASD and mouse to move and look, E or left click to interact, F for light, Q to drop, right click to inspect, left Shift to crouch, right Shift or left Ctrl to sprint, Tab for objectives and Esc for settings. V switches first-person and shoulder view. B changes shoulders. The host must allow shoulder view in multiplayer. Practice enables it automatically.
+
+## Doorway and readable controls
+
+Opening Room 207 while the Warden peeks cancels the reaching animation. In Practice he steps back and watches the door until inspection. The panel stops if a player physically blocks the swing. Step clear to let it finish. The Warden and active students keep 0.76 m between their centres. The same movement constraint runs on the server and client. A collision alone never qualifies someone for a catch.
+
+The white Inter overlay in `client/src/game/hud.css` covers the clock, role, objective, location, inventory, interaction hints and noise. Keep the illustrated menu and its original type treatment. Check [current captures](review/ending/README.md) when changing either view.
+
+## Round ending and local settings
+
+Practice freezes the simulation and AI while Settings is open. Multiplayer continues. Rounds end on timeout or once all Hostelers are caught or have escaped. A caught player sees a 1.6-second Warden jump scare once. If the round continues, that player returns to the waiting view. The last catch can reach the browser through the private summary alone. Room cleanup happens immediately. Keep the Warden’s eyes natural. His hand grabs the camera before the cut to black. The private card shows CAUGHT IN 4K over a red-lit silhouette for a caught Hosteler and Game Over for other results. It stays for 3.2 seconds, with no visible countdown or spoiler title. The supplied 16.8-second closing film starts automatically, then the illustrated menu returns. After building, use `npm run test:capture` for the doorway and catch. Use `npm run test:catch-room` to verify an early catch stays private. Run `node tests/ending.mjs` against the production server for a full timeout. See [film sources and rebuild instructions](client/public/videos/credits.md). Only preferences persist across reloads.
+
+## Current direction and assets
+
+- Aim for realistic, tense survival horror with readable faces and low light. The owner wants the original [Warden illustration](client/public/art/menu.png) on the menu. Keep character models in gameplay.
+- The three Blender heads have two detail levels, expression shapes, separate eyes and hair. One student has 3D glasses. The face texture was generated from supplied references. The likenesses are approximations. See [editable files and generation notes](blender/heads/README.md).
+- The hand has a 17-joint rig, individual fingers and item-specific poses. The pack has padded straps, canvas, a front pocket, fitted zippers and brass hardware. Movement includes wrist lag, crouch smoothing, sprint changes, shoulder collision and a close-range hand adjustment.
+- The game uses recorded shoes, boots, keys, hinges, rain and thunder alongside a proximity drone, inspection breath, capture impact and synthesized layers. See [audio sources](client/public/audio/credits.md). The recordings work offline once served locally.
+- [The gallery](review/current/index.html) includes 27 staged captures. The [three-character profile](review/current/profile.json) measured about 30 FPS on an Apple M1 in headless Chrome with a 1920 × 1080 viewport. High had reduced the internal buffer to 1132 × 637. This is one scene, not a guaranteed minimum or a mobile benchmark.
+
+## How to continue
+
+1. **Test with friends across networks.** Follow [DEPLOY.md](DEPLOY.md). Start with one room. Verify invitations, private roles, reconnection, timing and cleanup on actual Wi-Fi and mobile data. The project has no confirmed live public deployment.
+2. **Reduce the first download.** Measure a cold load with browser networking tools. The opening film and high-detail models dominate the transfer. Try a smaller video, earlier skipping and staged model downloads. Keep the source film and compare quality and time to first control.
+3. **Improve frame pacing.** Profile the crowded corridor, both shoulder views and moving flashlights. Compare frame times, resolution and memory on a phone and laptop. Check that the pack stays on the torso and fingers stay on each prop across all eight grips.
+4. **Playtest the rules before expanding.** Track where a group gets stuck, how often the last key transfers and whether players hear approaching boots clearly. Keep the current 90-second mode as a comparison.
+
+These are proposed priorities. Public load capacity, mobile performance and restricted-network behavior remain unverified. There is no account system, saved progression or database. Avoid restarting the server during a game.
+
+## Prompt for the next AI agent
+
+> Continue the existing Warden Aa Raha Hai! project. Read AGENTS.md, GAME_HANDOFF.md, README.md and DEPLOY.md first. Inspect the current files and preserve my edits. Keep the illustrated Warden menu, original characters, realistic hands and pack, both camera modes, spatial audio, private multiplayer roles, Warden collision, student control of the door during a peek, white HUD and jump scare and CAUGHT IN 4K sequence. Start by reproducing the current build and testing the part you will change. My next goal is [insert one goal]. Implement it in this project, test it, rebuild the launcher files and give me a short summary with evidence, remaining issues and how to try it. Ask before publishing the game or uploading the project.

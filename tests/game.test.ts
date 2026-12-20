@@ -1,0 +1,472 @@
+import test, { afterEach } from 'node:test'
+import assert from 'node:assert/strict'
+import { Match } from '../server/src/match'
+import { ready } from '../server/src/physics'
+import {
+  target,
+  items,
+  wing,
+  predict,
+  wardenClearance,
+  exitPoint,
+  solids,
+  visible,
+  hinge,
+  horizontalDistance,
+} from '../shared/scene'
+import { RULES, idle, eye, type Player, type Point, type Role } from '../shared/game'
+await ready
+let game: Match
+const begin = (n = 5) => {
+  game = new Match(
+    Array.from({ length: n }, (_, i) => ({ id: '' + i, name: 'test' + i })),
+    0,
+    () => {},
+  )
+  game.tick(5000)
+  return game
+}
+const role = (r: Role) => game.state.players.find((p) => game.roles.get(p.id) === r)!
+function look(p: Player, x: number, z: number, at: Point, crouch = false) {
+  Object.assign(p, { x, z, crouch })
+  const o = eye(p)
+  p.yaw = Math.atan2(x - at.x, z - at.z)
+  p.pitch = Math.atan2(at.y - o.y, Math.hypot(at.x - x, at.z - z))
+}
+function ticks(n: number) {
+  for (let i = 0; i < n; i++) game.tick(game.state.time + 1000 / 60)
+}
+afterEach(() => game?.dispose())
+test('timing, private assignments and outcomes', () => {
+  const m = begin(),
+    s = m.state
+  assert.equal([...m.roles.values()].filter((r) => r === 'Hosteler').length, 3)
+  assert(!JSON.stringify(s).includes('Saboteur'))
+  m.tick(49999)
+  assert(!s.entry)
+  m.tick(50000)
+  assert(s.entry)
+  m.tick(94999)
+  assert.equal(s.phase, 'playing')
+  assert.equal(m.tick(95000), 'results')
+  assert.equal(s.ends, 95000 + RULES.results)
+  assert.equal(m.tick(95000 + RULES.results - 1), undefined)
+  assert.equal(m.tick(95000 + RULES.results), 'destroy')
+  assert(!m.summary(role('Hosteler').id).won)
+})
+test('wall, cot, closed door, sprint and invalid inputs', () => {
+  const m = begin(),
+    p = role('Hosteler')
+  let seq = 1
+  for (const [x, z, yaw] of [
+    [0, -2.7, Math.PI / 2],
+    [0, -1, Math.PI],
+    [0, -0.91, -Math.PI / 2],
+  ]) {
+    Object.assign(p, { x, z, yaw, vx: 0, vz: 0 })
+    m.physics.characters.get(p.id)!.setTranslation({ x, y: 0.9, z })
+    for (let n = 0; n < 12; n++) {
+      m.input(p.id, { ...idle, forward: 1, yaw, seq: seq++, sprint: true })
+      ticks(12)
+    }
+    if (yaw === Math.PI / 2) assert(Math.abs(p.x + 2.41) < 0.08)
+    if (yaw === Math.PI) assert(p.z < -0.22 && p.z > -0.48)
+    if (yaw < 0) assert(p.x < 3.97 && p.x > 3.8)
+  }
+  const valid = m.inputs.get(p.id)
+  m.input(p.id, { ...idle, forward: Infinity, seq: seq++ })
+  assert.equal(m.inputs.get(p.id), valid)
+  m.input(p.id, { ...idle, right: 20, seq: seq++ })
+  assert.equal(m.inputs.get(p.id)!.right, 1)
+})
+test('each physical spawn is reachable and only one player can claim an item', () => {
+  const m = begin(),
+    p = role('Hosteler'),
+    a = m.state.players.find((q) => q !== p && m.roles.get(q.id) === 'Hosteler')!
+  ticks(35)
+  for (const item of m.state.items) {
+    const x =
+      item.z > 3
+        ? wing.find((r) => Math.abs(r.bed - item.x) < 0.1)!.x
+        : Math.abs(item.x) > 1
+          ? item.x - Math.sign(item.x) * 1.06
+          : item.x
+    const z = item.z < -5 ? -4.74 : item.z + 0.18
+    for (const player of [p, a]) {
+      look(player, x, z, item)
+      assert.equal(target(player, m.state, m.roles.get(player.id)!)?.id, item.id, items[item.id].label)
+    }
+    m.act(p.id, 'use')
+    m.act(a.id, 'use')
+    assert.equal(item.owner, p.id)
+    assert.equal(item.state, 'HELD')
+    item.owner = ''
+    item.spot = 'West bed'
+    item.state = 'HIDDEN'
+    m.state.time += 300
+  }
+})
+test('pickup, dynamic release, impact, settling and floor retention', () => {
+  const m = begin(),
+    p = role('Hosteler')
+  const o = m.state.items[0]
+  m.physics.take(o, p)
+  Object.assign(p, { x: 0, z: -2, yaw: 0, pitch: 0 })
+  m.act(p.id, 'drop')
+  const y = o.y
+  ticks(15)
+  assert(o.y < y && o.y > 0.12)
+  ticks(330)
+  assert.equal(o.state, 'EXPOSED')
+  assert(o.y > 0.068 && o.y < 0.15)
+  assert(m.physics.bodies[0].isSleeping())
+  assert(m.peak > 15)
+})
+test('bed requires crouch, Saboteur cannot retrieve, small items fit the bin', () => {
+  const m = begin(),
+    p = role('Hosteler'),
+    sab = role('Saboteur')
+  const item = m.state.items[4]
+  m.physics.take(item, p)
+  const bed = { x: -3.26, y: 0.3, z: -2.9 }
+  look(p, -2, -2.9, bed)
+  m.act(p.id, 'use')
+  assert.equal(item.state, 'HELD')
+  m.state.time += 200
+  look(p, -2, -2.9, bed, true)
+  m.act(p.id, 'use')
+  assert.equal(item.state, 'HIDDEN')
+  look(sab, -2, -2.9, bed, true)
+  m.act(sab.id, 'use')
+  assert.equal(item.state, 'HIDDEN')
+  const small = m.state.items[3]
+  m.physics.take(small, p)
+  look(p, 1.58, -4.58, { x: 1.64, y: 0.4, z: -5.84 })
+  m.state.time += 200
+  m.act(p.id, 'use')
+  assert.equal(small.spot, 'Dustbin')
+})
+test('locker doors move around actual hinges and permit hiding', () => {
+  const m = begin(),
+    p = role('Hosteler')
+  look(p, -3.2, -5.1, hinge(1, 0))
+  m.act(p.id, 'use')
+  assert.equal(m.goals[1], 1)
+  ticks(55)
+  assert.equal(m.state.doors[1], 1)
+  assert(horizontalDistance(hinge(1, 0), hinge(1, 1)) > 0.2)
+  const item = m.state.items[1]
+  m.physics.take(item, p)
+  look(p, -3.2, -5.1, { x: -3.4, y: 1.05, z: -6.55 })
+  m.act(p.id, 'use')
+  assert.equal(item.spot, 'West almirah')
+})
+test('noise unlocks early, closed door blocks catches, confirmed catch preserves timer', () => {
+  const m = begin(),
+    p = role('Hosteler'),
+    w = role('Warden')
+  m.noise(p, 100, 'metal')
+  assert(m.early && m.state.entry)
+  m.physics.take(m.state.items[5], p)
+  Object.assign(p, { x: 0, z: 0.66 })
+  look(w, 0, -0.63, eye(p))
+  assert(!visible(eye(w), eye(p), solids(m.state.doors)))
+  m.act(w.id, 'use')
+  assert(!p.caught)
+  m.state.time += 280
+  m.state.doors[0] = 1
+  m.act(w.id, 'use')
+  assert(p.caught)
+  assert.equal(m.state.phase, 'playing')
+  m.tick(95000)
+  assert.equal(m.summary(w.id).won, true)
+})
+test('crouch generates less noise than normal steps', () => {
+  const m = begin(),
+    p = role('Hosteler')
+  // Use the same unobstructed path regardless of which spawn draws this role.
+  Object.assign(p, { x: 0, z: -0.85 })
+  m.physics.characters.get(p.id)!.setTranslation({ x: 0, y: 0.9, z: -0.85 })
+  for (let j = 1; j <= 5; j++) {
+    m.input(p.id, { ...idle, forward: 1, crouch: true, seq: j })
+    ticks(12)
+  }
+  const crouched = m.peak
+  m.peak = 0
+  for (let j = 6; j <= 10; j++) {
+    m.input(p.id, { ...idle, forward: 1, seq: j })
+    ticks(12)
+  }
+  assert(crouched < m.peak)
+})
+
+test('practice Warden peeks, unlocks and crosses the threshold on foot', () => {
+  game = new Match([{ id: 'local', name: 'Tester' }], 0, () => {}, 'Normal')
+  const w = role('Warden')
+  let peek = false
+  for (let t = 5000; t < 55500; t += 1000 / 60) {
+    const before = { x: w.x, z: w.z }
+    game.tick(t)
+    if (t < 50000) {
+      assert(w.z >= 0.2)
+      if (game.state.doors[0] > 0.08) peek = true
+    }
+    assert(Math.hypot(w.x - before.x, w.z - before.z) < 0.12)
+  }
+  assert(peek)
+  assert(w.z < -0.4, 'Warden should have physically entered')
+})
+test('switch uses authoritative aim and duplicate presses are debounced', () => {
+  const m = begin(),
+    p = role('Saboteur')
+  look(p, -1.14, -1.05, { x: -1.162, y: 1.37, z: -0.092 })
+  m.act(p.id, 'use')
+  assert(m.state.light)
+  m.act(p.id, 'use')
+  assert(m.state.light)
+  assert.equal(m.peak, 12)
+})
+test('new spawn leaves clearance for opening while an obstruction stops the door', () => {
+  const m = begin()
+  for (let f = 0; f <= 100; f++) assert(m.physics.swing(0, f / 100, m.state.players))
+  const p = role('Hosteler')
+  Object.assign(p, { x: 0, z: -1.25 })
+  let blocked = false
+  for (let f = 100; f >= 0; f--)
+    if (!m.physics.swing(0, f / 100, m.state.players)) {
+      blocked = true
+      break
+    }
+  assert(blocked)
+})
+
+test('all four opposite doors open and let a player walk into the room', () => {
+  const m = begin(),
+    p = role('Hosteler')
+  let seq = 0
+  for (const [i, r] of wing.entries()) {
+    const z = 1.6
+    look(p, r.x, z, hinge(5 + i, 0))
+    Object.assign(p, { vx: 0, vz: 0 })
+    m.physics.characters.get(p.id)!.setTranslation({ x: p.x, y: 0.9, z })
+    m.act(p.id, 'use')
+    ticks(52)
+    assert.equal(m.state.doors[i + 5], 1)
+    for (let j = 0; j < 6; j++) {
+      m.input(p.id, { ...idle, seq: ++seq, yaw: Math.PI, forward: 1 })
+      ticks(10)
+    }
+    assert(p.z > 3.5, 'room ' + r.number + ' z=' + p.z)
+  }
+})
+test('all hides grant one key, it transfers on disconnect, and escape is individual', () => {
+  const m = begin(),
+    s = m.state
+  const [p, second, third] = s.players.filter((q) => m.roles.get(q.id) === 'Hosteler')
+  for (const item of s.items) {
+    assert.equal(s.keyOwner, '')
+    m.physics.take(item, p)
+    look(p, -2, -2.9, { x: -3.26, y: 0.3, z: -2.9 }, true)
+    m.act(p.id, 'use')
+    assert.equal(item.state, 'HIDDEN')
+    s.time += 250
+  }
+  assert.equal(s.keyOwner, p.id)
+  assert(s.entry)
+  look(third, 6.05, 1.57, exitPoint)
+  m.act(third.id, 'use')
+  assert(!third.escaped && !s.unlocked)
+  m.disconnect(p.id)
+  assert.equal(s.keyOwner, second.id)
+  look(second, 6.05, 1.57, exitPoint)
+  m.act(second.id, 'use')
+  assert(s.unlocked && second.escaped && !third.escaped)
+  s.time += 250
+  m.act(third.id, 'use')
+  assert(third.escaped)
+  m.tick(95000)
+  assert(m.summary(second.id).won && m.summary(third.id).won)
+  assert(!m.summary(p.id).won && !m.summary(role('Warden').id).won)
+})
+for (const expired of [false, true])
+  test('private report, line of sight and catch window expired=' + expired, () => {
+    const recipients: string[] = []
+    game = new Match(
+      Array.from({ length: 5 }, (_, i) => ({ id: String(i), name: 'Test' + i })),
+      0,
+      () => {},
+      undefined,
+      (id) => recipients.push(id),
+    )
+    const m = game,
+      s = m.state
+    m.tick(50000)
+    const p = role('Hosteler'),
+      sab = role('Saboteur'),
+      w = role('Warden')
+    Object.assign(p, { x: 0, z: -1.9 })
+    look(sab, 0, 1, eye(p))
+    m.act(sab.id, 'use')
+    assert.equal(recipients.length, 0)
+    s.time += 250
+    look(sab, -1, -1.9, eye(p))
+    m.act(sab.id, 'use')
+    assert.deepEqual(recipients, [w.id, sab.id])
+    assert(!JSON.stringify(s).includes('reported'))
+    if (expired) s.time += 12001
+    look(w, 1, -1.9, eye(p))
+    m.act(w.id, 'use')
+    assert.equal(p.caught, !expired)
+    m.tick(95000)
+    assert.equal(m.summary(sab.id).won, !expired)
+  })
+
+test('each wing mattress supports both pickup and crouched hiding', () => {
+  const m = begin(),
+    p = role('Hosteler')
+  ticks(60)
+  for (const room of wing) {
+    const item = m.state.items.find((i) => Math.abs(i.x - room.bed) < 0.22 && i.z > 3)!
+    assert(item, 'missing item in ' + room.number)
+    look(p, room.x, 5.85, item)
+    m.act(p.id, 'use')
+    assert.equal(item.owner, p.id)
+    m.state.time += 250
+    look(p, room.x, 5.85, { x: room.bed, y: 0.3, z: 5.85 }, true)
+    m.act(p.id, 'use')
+    assert.equal(item.spot, room.number + ' bed')
+    m.state.time += 250
+  }
+})
+
+test('the Warden can seize the key holder but cannot stop the next Hosteler using the key', () => {
+  const m = begin(),
+    s = m.state,
+    w = role('Warden')
+  const [holder, next] = s.players.filter((p) => m.roles.get(p.id) === 'Hosteler')
+  s.entry = true
+  s.keyOwner = holder.id
+  Object.assign(holder, { x: 4, z: 1.57 })
+  look(w, 5.2, 1.57, eye(holder))
+  m.act(w.id, 'use')
+  assert(holder.caught)
+  assert.equal(s.keyOwner, next.id)
+  look(holder, 6, 1.57, exitPoint)
+  m.act(holder.id, 'use')
+  assert(!s.unlocked)
+  look(next, 6, 1.57, exitPoint)
+  m.act(next.id, 'use')
+  assert(s.unlocked && next.escaped)
+  s.time += 250
+  look(w, 5.2, 1.57, eye(next))
+  m.act(w.id, 'use')
+  assert(!next.caught)
+})
+test('practice Warden leaves the player-opened doorway clear before inspection', () => {
+  game = new Match([{ id: 'local', name: 'Tester' }], 0, () => {}, 'Normal')
+  game.tick(5000)
+  const p = role('Hosteler')
+  look(p, 0.87, -0.94, { x: 0, y: 1.2, z: 0.1 })
+  game.act(p.id, 'use')
+  ticks(400)
+  assert.equal(game.state.doors[0], 1)
+})
+
+test('practice pause freezes simulation, input and inspection until resumed', () => {
+  game = new Match([{ id: 'local', name: 'Tester' }], 0, () => {}, 'Easy')
+  game.tick(5000)
+  game.pause(true, 5010)
+  const before = structuredClone(game.state)
+  game.input('local', { ...idle, seq: 1, forward: 1 })
+  game.act('local', 'flash')
+  assert.equal(game.tick(120000), undefined)
+  assert.deepEqual(game.state, before)
+  game.pause(false, 120000)
+  game.tick(120020)
+  assert.equal(game.state.time, 5020)
+  assert(!game.state.entry)
+  assert.equal(role('Hosteler').ack, 0)
+  role('Hosteler').caught = true
+  assert.equal(game.tick(120040), 'results')
+  assert.equal(game.summary('local').result, 'Caught')
+  assert.equal(game.tick(130040), 'destroy')
+})
+test('multiplayer ignores pause and waits only for unresolved Hostelers', () => {
+  const m = begin(6)
+  m.pause(true, 5000)
+  const students = m.state.players.filter((p) => m.roles.get(p.id) === 'Hosteler')
+  students[0].escaped = true
+  students[1].caught = true
+  students[2].caught = true
+  m.disconnect(students[3].id)
+  assert.equal(m.tick(5500), undefined)
+  assert.equal(m.state.time, 5500)
+  students[3].escaped = true
+  assert.equal(m.tick(5550), 'results')
+  assert(m.summary(students[3].id).won)
+  assert(!m.summary(role('Warden').id).won)
+  assert.equal(m.state.ends, 5550 + RULES.results)
+})
+test('a use packet takes the latest validated aim across a tick boundary', () => {
+  const m = begin()
+  const p = role('Hosteler')
+  look(p, -1.14, -1.05, { x: -1.162, y: 1.37, z: -0.092 })
+  m.input(p.id, { ...idle, yaw: p.yaw, pitch: p.pitch, seq: 1 })
+  p.pitch = p.yaw = 0
+  m.state.time += 17
+  m.act(p.id, 'use', 'switch:0')
+  assert(m.state.light)
+})
+
+test('opening 207 mid-peek cancels the pose and releases the door until inspection', () => {
+  game = new Match([{ id: 'local', name: 'Tester' }], 0, () => {}, 'Normal')
+  game.tick(5000)
+  const p = role('Hosteler'),
+    w = role('Warden'),
+    s = game.state
+  while (s.time < 48000 && s.doors[0] < 0.125) ticks(1)
+  assert.equal(w.action, 'Peek_through_door')
+  look(p, p.x, p.z, hinge(0, s.doors[0]))
+  game.act(p.id, 'use', 'door:0')
+  assert.equal(w.action, '')
+  for (let n = 0; n < 120; n++) {
+    ticks(1)
+    assert.notEqual(w.action, 'Peek_through_door')
+    assert.equal(game.goals[0], 1)
+  }
+  assert(Math.abs(w.x) > 1.15 && w.z > 1)
+  assert.equal(s.doors[0], 1)
+  look(p, p.x, p.z, hinge(0, 1))
+  game.act(p.id, 'use', 'door:0')
+  ticks(100)
+  assert.equal(s.doors[0], 0)
+  game.tick(50000)
+  ticks(330)
+  assert(w.z < -0.4, 'Warden should still enter after inspection')
+})
+test('a sprinting Warden and student stop, slide and separate in both simulation and prediction', () => {
+  const m = begin(),
+    p = role('Hosteler'),
+    w = role('Warden')
+  for (const q of [p, w]) {
+    const x = q.warden ? 1.6 : -1.6,
+      z = 1.5
+    Object.assign(q, { x, z, yaw: (Math.sign(x) * Math.PI) / 2 })
+    m.physics.characters.get(q.id)!.setTranslation({ x, y: 0.9, z })
+  }
+  const gap = () => Math.hypot(p.x - w.x, p.z - w.z)
+  for (let i = 1; i <= 90; i++) {
+    for (const q of [p, w]) m.input(q.id, { ...idle, seq: i, forward: 1, yaw: q.yaw, sprint: true })
+    ticks(1)
+    assert(gap() >= wardenClearance - 0.00001)
+    assert(p.x < w.x)
+  }
+  assert(gap() < wardenClearance + 0.01)
+  const slide = predict(p, 0.1, 0.1, [], [w])
+  assert(Math.abs(p.x - slide.x) < 0.01 && slide.z > p.z + 0.09)
+  assert(predict(p, 0.1, 0, [], [{ ...w, online: false }]).x > p.x + 0.09)
+  m.input(p.id, { ...idle, seq: 91, forward: -1, yaw: p.yaw })
+  m.input(w.id, { ...idle, seq: 91, forward: -1, yaw: w.yaw })
+  ticks(16)
+  assert(gap() > 1.1)
+})

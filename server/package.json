@@ -1,0 +1,12 @@
+{
+  "name": "warden-server",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "socket.io": "^4.8.1",
+    "express": "^5.1.0"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.5"
+  }
+}
