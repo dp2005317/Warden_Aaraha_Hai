@@ -26,7 +26,7 @@ try {
     if (phone) await skip.tap()
     else await skip.click()
     await page.waitForSelector('nav')
-    if (mode === 'touch') {
+    if (mode === 'touch' || mode === 'desktop') {
       await page.waitForFunction(() => document.fullscreenElement === document.documentElement, undefined, {
         timeout: 3500,
       })
@@ -36,17 +36,20 @@ try {
       assert.equal(manifest.display, 'fullscreen')
       for (const icon of manifest.icons)
         assert.equal((await page.request.get(new URL(icon.src, url).href)).status(), 200)
-      await page.getByRole('button', { name: 'Settings', exact: true }).tap()
+      if (phone) await page.getByRole('button', { name: 'Settings', exact: true }).tap()
+      else await page.getByRole('button', { name: 'Settings', exact: true }).click()
       const button = page.getByRole('button', { name: /Toggle fullscreen/i })
-      await button.tap()
+      if (phone) await button.tap()
+      else await button.click()
       await page.waitForFunction(() => !document.fullscreenElement)
-      await page.getByRole('button', { name: 'Done', exact: true }).tap()
+      if (phone) await page.getByRole('button', { name: 'Done', exact: true }).tap()
+      else await page.getByRole('button', { name: 'Done', exact: true }).click()
     }
     const practice = page.getByRole('button', { name: 'Practice', exact: true })
     if (phone) await practice.tap()
     else await practice.click()
     await page.waitForSelector('form')
-    assert.equal(await page.evaluate(() => window.attempts), ['touch', 'denied'].includes(mode) ? 1 : 0)
+    assert.equal(await page.evaluate(() => window.attempts), mode === 'standalone' ? 0 : 1)
     assert(await page.evaluate(() => !document.fullscreenElement))
     assert.deepEqual(errors, [])
     console.log(mode, 'passed')

@@ -1,5 +1,3 @@
-import { mobile } from './stores/settings'
-
 type WebKitDocument = Document & {
   webkitFullscreenElement?: Element
   webkitExitFullscreen?: () => Promise<void> | void
@@ -24,14 +22,30 @@ async function enter() {
   }
 }
 
-// Touch activation is available on click, not on touch pointerdown. Request it
-// on the stable document root so changing films and screens keeps the HUD.
+// Standard browsers block requestFullscreen without a user gesture, so attempt
+// immediately only when activation is already present and otherwise enter on
+// the first click/tap or non-Escape activation key across desktop and mobile.
 let attempted = false
-export function firstMobileTap(event: MouseEvent) {
-  if (!mobile || attempted || installed() || fullscreen() || !(event.target instanceof Element)) return
-  if (!event.target.closest('.intro, .title nav button, .page form .primary')) return
+export function tryFullscreen() {
+  if (attempted || installed() || fullscreen()) return
+  if (navigator.userActivation && !navigator.userActivation.isActive) return
   attempted = true
-  // A sandboxed webview can deny this. Keep the original tap and continue.
+  void enter().catch(() => {})
+}
+
+export function firstInteraction(event: Event) {
+  if (attempted || installed() || fullscreen()) return
+  if (event instanceof MouseEvent) {
+    if (!(event.target instanceof Element)) return
+    if (!event.target.closest('.intro, .title, .page form .primary, .world canvas')) return
+  } else if (event instanceof KeyboardEvent) {
+    if (event.repeat || ['Escape', 'Tab', 'ShiftLeft', 'ShiftRight', 'ControlLeft', 'ControlRight', 'AltLeft', 'AltRight', 'MetaLeft', 'MetaRight'].includes(event.code))
+      return
+  } else {
+    return
+  }
+  attempted = true
+  // A sandboxed webview or browser policy can deny this. Keep the original action and continue.
   void enter().catch(() => {})
 }
 

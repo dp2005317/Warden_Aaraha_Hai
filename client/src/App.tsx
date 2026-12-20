@@ -3,22 +3,27 @@ import { useSession, set } from './stores/session'
 import { CaptureFilm, Film, Title } from './screens/Title'
 import { Entry, Guide, Lobby, Results, OptionsPage, Exit } from './screens/Pages'
 import { Hud } from './game/Hud'
-import { firstMobileTap } from './fullscreen'
+import { firstInteraction, tryFullscreen } from './fullscreen'
 import { unlock } from './game/audio'
 const World = lazy(() => import('./game/World'))
 export default function App() {
   const { screen, issue, capture } = useSession()
   useEffect(() => {
-    function gesture() {
+    tryFullscreen()
+    function unlockAudio() {
       if (useSession.getState().screen !== 'intro') unlock()
     }
-    document.addEventListener('click', firstMobileTap, true)
-    document.addEventListener('pointerdown', gesture)
-    document.addEventListener('keydown', gesture)
+    function gesture(event: KeyboardEvent) {
+      firstInteraction(event)
+      unlockAudio()
+    }
+    document.addEventListener('click', firstInteraction, true)
+    document.addEventListener('pointerdown', unlockAudio)
+    document.addEventListener('keydown', gesture, true)
     return () => {
-      document.removeEventListener('click', firstMobileTap, true)
-      document.removeEventListener('pointerdown', gesture)
-      document.removeEventListener('keydown', gesture)
+      document.removeEventListener('click', firstInteraction, true)
+      document.removeEventListener('pointerdown', unlockAudio)
+      document.removeEventListener('keydown', gesture, true)
     }
   }, [])
   useEffect(() => {
