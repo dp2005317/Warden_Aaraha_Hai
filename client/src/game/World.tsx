@@ -20,6 +20,7 @@ import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import * as T from 'three'
 
 import {
+  fixed,
   wing as rooms,
   wingIndex,
   hinge,
@@ -27,7 +28,6 @@ import {
   hingeNames,
   items,
   ray,
-  solids,
   type Box,
 } from '../../../shared/scene'
 import { look, eye, type Player } from '../../../shared/game'
@@ -453,6 +453,13 @@ function makeWorld(scene: T.Scene, camera: T.PerspectiveCamera, id: string, shad
   const placing = new Map<number, string>()
   const reflections = new Map<T.MeshStandardMaterial, number>()
   const previousDoors: number[] = []
+  const cachedDoors: number[] = Array(hingeNames.length).fill(NaN)
+  const boxes: Box[] = [...fixed, ...hingeNames.map((_, j) => hinge(j, 0))]
+  const hingeStart = fixed.length
+  const shadowStart = { x: 0, y: 0, z: 0 }
+  const shadowDir = { x: 0, y: 0, z: 0 }
+  let lastEnv = -1
+  const itemContacts = props.map(() => ({ height: 0.004, weight: 0, dirty: true }))
   const previousPoses = new Map<string, Player>()
   const previousItems = props.map(() => ({
     position: new T.Vector3(),
@@ -482,8 +489,16 @@ function makeWorld(scene: T.Scene, camera: T.PerspectiveCamera, id: string, shad
     t += dt
     const controls = useSettings.getState()
     const me = locomotion.update(localPlayer(s, dt), dt, t, controls.motion),
-      smooth = interpolated(s, me),
-      boxes = solids(smooth.doors)
+      smooth = interpolated(s, me)
+    let doorsMoved = false
+    for (let j = 0; j < smooth.doors.length; j++) {
+      const angle = smooth.doors[j]
+      if (angle !== cachedDoors[j]) {
+        cachedDoors[j] = angle
+        boxes[hingeStart + j] = hinge(j, angle)
+        doorsMoved = true
+      }
+    }
     const player = smooth.players.find((p) => p.warden && p.online)
     const urgency = s.phase === 'playing' ? 1 - T.MathUtils.smoothstep(s.ends - s.time, 0, 20000) : 0
     audioFrame(me, player, s.doors, Math.max(urgency, s.entry ? 0.52 : 0))
@@ -562,9 +577,13 @@ function makeWorld(scene: T.Scene, camera: T.PerspectiveCamera, id: string, shad
     const view = hud.getState()
     const third = shoulder.update(camera, boxes, view.third, view.side, dt, smooth.players, me)
     const ambient = me.z < 0.16 ? 0.14 + 0.32 * adapted : me.z > 3 ? 0.21 : 0.16
-    scene.environmentIntensity = T.MathUtils.damp(scene.environmentIntensity, ambient, 5, dt)
-    for (const [m, intensity] of reflections)
-      m.envMapIntensity = (intensity * scene.environmentIntensity) / 0.46
+    const nextEnv = T.MathUtils.damp(scene.environmentIntensity, ambient, 5, dt)
+    if (Math.abs(nextEnv - lastEnv) > 1e-4) {
+      scene.environmentIntensity = nextEnv
+      lastEnv = nextEnv
+      const envScale = nextEnv / 0.46
+      for (const [m, intensity] of reflections) m.envMapIntensity = intensity * envScale
+    }
     fill.intensity = T.MathUtils.damp(fill.intensity, third ? 0.76 : 0.097, 14, dt)
     fill.distance = T.MathUtils.damp(fill.distance, third ? 1.54 : 1.33, 14, dt)
     fill.position.x = T.MathUtils.damp(fill.position.x, third ? -0.19 : -0.22, 14, dt)
@@ -613,7 +632,8 @@ function makeWorld(scene: T.Scene, camera: T.PerspectiveCamera, id: string, shad
         prev.escaped !== p.escaped
       ) {
         if (p.z < -3.35 || (prev && prev.z < -3.35)) deskSettling = t + 0.3
-        previousPoses.set(p.id, { ...p })
+        if (prev) Object.assign(prev, p)
+        else previousPoses.set(p.id, { ...p })
         changed = true
       }
       if (p.online && !p.escaped && p.action && s.time - p.actionAt < 800) {
@@ -629,7 +649,11 @@ function makeWorld(scene: T.Scene, camera: T.PerspectiveCamera, id: string, shad
     }
     const chosen = beams.get(selected || id)
     const phone = chosen && !chosen.p.warden ? chosen : phoneHolder
-    for (const beam of beams.values()) if (!beam.p.warden) beam.light.map = beam === phone ? phoneMap : null
+    for (const beam of beams.values())
+      if (!beam.p.warden) {
+        const nextMap = beam === phone ? phoneMap : null
+        if (beam.light.map !== nextMap) beam.light.map = nextMap
+      }
     for (const item of smooth.items) {
       const prev = previousItems[item.id]
       if (
@@ -641,6 +665,7 @@ function makeWorld(scene: T.Scene, camera: T.PerspectiveCamera, id: string, shad
         prev.position.copy(item)
         prev.rotation.fromArray(item.rot)
         prev.state = item.state
+        itemContacts[item.id].dirty = true
         changed = true
       }
     }
@@ -717,13 +742,21 @@ function makeWorld(scene: T.Scene, camera: T.PerspectiveCamera, id: string, shad
           const x = p.x - (hall ? -1.26 : p.z > 0 ? rooms[wingIndex(p.x)].x : 0.54)
           const z = p.z - (hall ? 0.52 : p.z > 0 ? 8.75 : -6.94)
           const d = Math.hypot(x, z) || 0.001
-          const dir = { x: x / d, y: 0, z: z / d }
+          shadowDir.x = x / d
+          shadowDir.y = 0
+          shadowDir.z = z / d
           let length = Math.min(2.45, 0.72 + d * 0.38) * (p.crouch ? 0.62 : 1) * (1 - 0.26 * adapted)
-          const start = { x: p.x, y: p.y + 0.04, z: p.z }
-          for (const b of boxes) length = Math.min(length, ray(start, dir, b))
-          patch.position.set(p.x + dir.x * length * 0.38, p.y + 0.0035, p.z + dir.z * length * 0.38)
+          shadowStart.x = p.x
+          shadowStart.y = p.y + 0.04
+          shadowStart.z = p.z
+          for (const b of boxes) length = Math.min(length, ray(shadowStart, shadowDir, b))
+          patch.position.set(
+            p.x + shadowDir.x * length * 0.38,
+            p.y + 0.0035,
+            p.z + shadowDir.z * length * 0.38,
+          )
           patch.scale.set(1.04 + length * 0.19, length * 1.24, 1)
-          patch.rotation.set(-Math.PI / 2, Math.atan2(-dir.x, -dir.z), 0, 'YXZ')
+          patch.rotation.set(-Math.PI / 2, Math.atan2(-shadowDir.x, -shadowDir.z), 0, 'YXZ')
           return
         }
         const at =
@@ -811,10 +844,16 @@ function makeWorld(scene: T.Scene, camera: T.PerspectiveCamera, id: string, shad
         m.position.set(i.x, i.y, i.z)
         m.quaternion.set(...i.rot)
         if (sh.visible) {
-          const contact = contactHeight(i, m.quaternion, spec, boxes)
-          sh.position.set(i.x, contact.height, i.z)
-          sh.visible = contact.weight > 0.01
-          sh.scale.set(spec.w * 1.9 * contact.weight, spec.d * 2.1 * contact.weight, 1)
+          const cached = itemContacts[i.id]
+          if (cached.dirty || doorsMoved) {
+            const contact = contactHeight(i, m.quaternion, spec, boxes)
+            cached.height = contact.height
+            cached.weight = contact.weight
+            cached.dirty = false
+          }
+          sh.position.set(i.x, cached.height, i.z)
+          sh.visible = cached.weight > 0.01
+          sh.scale.set(spec.w * 1.9 * cached.weight, spec.d * 2.1 * cached.weight, 1)
           sh.rotation.z = m.rotation.y
         }
       }
@@ -932,8 +971,10 @@ function Scene() {
 }
 function NormalBudget({ economy }: { economy: boolean }) {
   const { normalPass, composer } = useContext(EffectComposerContext)
+  const configured = useRef(false)
   useFrame(() => {
-    if (normalPass) normalPass.enabled = !economy
+    if (normalPass && normalPass.enabled !== !economy) normalPass.enabled = !economy
+    if (configured.current) return
     // EffectGroup adds a final copy pass. Encode its linear output for the display.
     const last = composer.passes.at(-1)
     if (last instanceof CopyPass && last.fullscreenMaterial instanceof CopyMaterial) {
@@ -942,6 +983,7 @@ function NormalBudget({ economy }: { economy: boolean }) {
         m.defines.COLOR_SPACE_CONVERSION = '1'
         m.needsUpdate = true
       }
+      configured.current = true
     }
   })
   return null

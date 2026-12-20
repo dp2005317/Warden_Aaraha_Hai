@@ -37,9 +37,24 @@ export function firstInteraction(event: Event) {
   if (attempted || installed() || fullscreen()) return
   if (event instanceof MouseEvent) {
     if (!(event.target instanceof Element)) return
-    if (!event.target.closest('.intro, .title, .page form .primary, .world canvas')) return
+    if (event.target.closest('button[data-fullscreen-toggle]')) return
+    if (!event.target.closest('.intro, .title, .page, .world')) return
   } else if (event instanceof KeyboardEvent) {
-    if (event.repeat || ['Escape', 'Tab', 'ShiftLeft', 'ShiftRight', 'ControlLeft', 'ControlRight', 'AltLeft', 'AltRight', 'MetaLeft', 'MetaRight'].includes(event.code))
+    if (
+      event.repeat ||
+      [
+        'Escape',
+        'Tab',
+        'ShiftLeft',
+        'ShiftRight',
+        'ControlLeft',
+        'ControlRight',
+        'AltLeft',
+        'AltRight',
+        'MetaLeft',
+        'MetaRight',
+      ].includes(event.code)
+    )
       return
   } else {
     return

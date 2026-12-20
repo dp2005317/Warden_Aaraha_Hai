@@ -2,13 +2,15 @@ import { Quaternion } from 'three'
 import { create } from 'zustand'
 import { idle, clamp, velocity, type Input, type Player, type State } from '../../../shared/game'
 import {
+  fixed,
   hinge,
+  hingeNames,
   limitTravel,
   horizontalDistance,
   items,
   predict,
-  solids,
   target,
+  type Box,
   type Target,
 } from '../../../shared/scene'
 import { act, frames, latest, serverTime, socket, useSession } from '../stores/session'
@@ -241,12 +243,22 @@ export function install(canvas: HTMLCanvasElement) {
     if (document.pointerLockElement === canvas) document.exitPointerLock()
   }
 }
+const localBoxes: Box[] = [...fixed, ...hingeNames.map((_, j) => hinge(j, 0))]
+const localDoorCache: number[] = Array(hingeNames.length).fill(NaN)
+const localHingeStart = fixed.length
 export function localPlayer(s: State, dt: number) {
   const { id, role } = useSession.getState()
   const p = s.players.find((q) => q.id === id)!
   const held = s.items.find((i) => i.owner === id),
     weight = held ? items[held.id].mass : 0
-  const boxes = solids(s.doors)
+  for (let j = 0; j < s.doors.length; j++) {
+    const angle = s.doors[j]
+    if (angle !== localDoorCache[j]) {
+      localDoorCache[j] = angle
+      localBoxes[localHingeStart + j] = hinge(j, angle)
+    }
+  }
+  const boxes = localBoxes
   const step = (p: Player, cmd: Input, t: number) => {
     if (
       socket.connected &&

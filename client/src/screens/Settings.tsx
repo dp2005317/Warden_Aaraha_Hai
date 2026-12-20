@@ -63,6 +63,7 @@ export function Settings({ close, leave }: { close: () => void; leave?: () => vo
             {!installed() && (
               <button
                 className="line"
+                data-fullscreen-toggle
                 onClick={async () => {
                   try {
                     await toggleFullscreen()

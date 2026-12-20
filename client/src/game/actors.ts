@@ -11,6 +11,20 @@ import { Portrait } from './characters/Portrait'
 import { Holding } from './firstPerson/Holding'
 import { orient, solve } from './animation/TwoBone'
 
+const _up = new T.Vector3(0, 1, 0)
+const _dir = new T.Vector3()
+const _local = new T.Vector3()
+const _travel = new T.Vector3()
+const _point = new T.Vector3()
+const _lat = new T.Vector3()
+const _pole = new T.Vector3()
+const _target = new T.Vector3()
+const _yaw = new T.Quaternion()
+const _yawInv = new T.Quaternion()
+const _normal = new T.Quaternion()
+const _shoe = new T.Quaternion()
+const _euler = new T.Euler()
+
 export function characterKey(p: Player) {
   return p.warden ? 'warden' : p.skin % 2 ? 'saboteur' : 'hosteler'
 }
@@ -19,6 +33,7 @@ export class Actor {
   body: T.Object3D
   mixer: T.AnimationMixer
   clips: T.AnimationClip[]
+  private clipMap: Map<string, T.AnimationClip>
   action?: T.AnimationAction
   portrait: Portrait
   setGearDistance: (metres: number) => void
@@ -30,6 +45,11 @@ export class Actor {
   holding: Holding
   meshes: { mesh: T.SkinnedMesh; full: number; cropped: number }[] = []
   bones = new Map<string, T.Object3D>()
+  private hipsBone!: T.Object3D
+  private spineBone!: T.Object3D
+  private chestBone!: T.Object3D
+  private headBone!: T.Object3D
+  private upperArmLBone?: T.Object3D
   reset: ((save: boolean) => void)[] = []
   crouch = 0
   yaw?: number
@@ -38,6 +58,7 @@ export class Actor {
     const model = models[characterKey(p)]
     this.body = clone(model.scene)
     this.clips = model.animations
+    this.clipMap = new Map(this.clips.map((c) => [c.name, c]))
     this.root.add(this.body)
     this.body.updateMatrixWorld(true)
     this.portrait = new Portrait(p, this.body, useSettings.getState().textures === 2)
@@ -121,6 +142,11 @@ export class Actor {
         this.meshes.push({ mesh: o, full: body.length + head.length, cropped: body.length })
       }
     })
+    this.hipsBone = this.bones.get('Hips')!
+    this.spineBone = this.bones.get('Spine')!
+    this.chestBone = this.bones.get('Chest')!
+    this.headBone = this.bones.get('Head')!
+    this.upperArmLBone = this.bones.get('UpperArmL')
     this.footwear = fitFootwear(this.body, p.warden)
     if (!p.warden) this.pack = fitPack(this.body, this.portrait.spring)
     this.mixer = new T.AnimationMixer(this.body)
@@ -185,8 +211,8 @@ export class Actor {
             : alarm > 0.55
               ? 'Nervous_idle'
               : 'Idle_breathing'
-    const interaction = this.clips.find((c) => c.name === action && !moving)
-    const clip = interaction || this.clips.find((c) => c.name === base)!
+    const interaction = !moving && action ? this.clipMap.get(action) : undefined
+    const clip = interaction || this.clipMap.get(base)!
     for (const reset of this.reset) reset(false)
     if (this.action?.getClip() !== clip) {
       this.action?.fadeOut(0.16)
@@ -207,9 +233,10 @@ export class Actor {
     this.body.rotation.y = Math.PI + this.yaw
     this.body.position.set(p.x, p.y, p.z)
     this.crouch = T.MathUtils.damp(this.crouch, p.crouch ? 1 : 0, 13, dt)
-    const bone = (n: string) => this.bones.get(n)!
-    const head = bone('Head'),
-      hips = bone('Hips')
+    const head = this.headBone,
+      hips = this.hipsBone,
+      spine = this.spineBone,
+      chest = this.chestBone
     if (first) {
       const back = 0.123 + 0.155 * T.MathUtils.smoothstep(-p.pitch, 0.73, 1.37) + 0.059 * this.crouch
       this.body.position.x += Math.sin(p.yaw) * back
@@ -219,39 +246,40 @@ export class Actor {
     this.walkWeight = T.MathUtils.damp(this.walkWeight, walking ? 1 : 0, walking ? 17 : 13, dt)
     this.runWeight = T.MathUtils.damp(this.runWeight, T.MathUtils.smoothstep(speed, 2.6, 3.94), 11, dt)
     if (moving) {
-      const direction = new T.Vector3(p.vx / speed, 0, p.vz / speed)
-      if (this.travel.lengthSq() < 0.01 || this.walkWeight < 0.06) this.travel.copy(direction)
-      else this.travel.lerp(direction, 1 - Math.exp(-dt * 24))
+      _dir.set(p.vx / speed, 0, p.vz / speed)
+      if (this.travel.lengthSq() < 0.01 || this.walkWeight < 0.06) this.travel.copy(_dir)
+      else this.travel.lerp(_dir, 1 - Math.exp(-dt * 24))
     }
-    const yaw = new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), this.yaw)
-    const local = this.travel.clone().applyQuaternion(yaw.clone().invert())
+    _yaw.setFromAxisAngle(_up, this.yaw)
+    _yawInv.copy(_yaw).invert()
+    _local.copy(this.travel).applyQuaternion(_yawInv)
     const sway = Math.sin(pulse) * this.walkWeight
     const drive = this.walkWeight * (1 - 0.45 * this.crouch)
     // Transfer weight over the planted side. Head counter-rotation keeps sight level.
     hips.position.x += sway * 0.016
     hips.position.y -= drive * (0.011 + 0.013 * Math.cos(pulse * 2))
     hips.rotateY(0.048 * Math.cos(pulse) * drive)
-    bone('Chest').rotateY(-0.082 * Math.cos(pulse) * drive)
-    const bank = -0.029 * sway + local.x * drive * 0.069
-    bone('Spine').rotateZ(bank)
+    chest.rotateY(-0.082 * Math.cos(pulse) * drive)
+    const bank = -0.029 * sway + _local.x * drive * 0.069
+    spine.rotateZ(bank)
     if (action === 'Stagger' || action === 'Push') {
       const recoil = Math.sin(Math.PI * Math.sqrt(age / 760))
-      bone('Spine').rotateX((action === 'Stagger' ? -0.31 : 0.17) * recoil)
-      bone('Chest').rotateZ((action === 'Stagger' ? 0.22 : -0.13) * recoil)
+      spine.rotateX((action === 'Stagger' ? -0.31 : 0.17) * recoil)
+      chest.rotateZ((action === 'Stagger' ? 0.22 : -0.13) * recoil)
     }
     head.rotateZ(-0.74 * bank)
     const lean = p.warden ? this.crouch : 0
     if (p.warden) {
       hips.position.y -= lean * 0.51
-      bone('Spine').rotateX(lean * 0.84)
-      bone('Chest').rotateX(0.31 * lean)
+      spine.rotateX(lean * 0.84)
+      chest.rotateX(0.31 * lean)
     }
     head.scale.set(1.04, 1.017, 1.035)
     head.position.y -= p.warden ? 0.034 : 0.016
     head.rotateY(twist * 0.62)
-    bone('Chest').rotateY(twist * 0.38)
+    chest.rotateY(twist * 0.38)
     head.rotateX(-p.pitch * 0.52 - lean * 0.37)
-    if (p.warden && lean > 0.02) bone('UpperArmL').rotateX(0.76 * lean)
+    if (p.warden && lean > 0.02 && this.upperArmLBone) this.upperArmLBone.rotateX(0.76 * lean)
     // The existing walk clips own the stride. Layer a small independent
     // breathing cycle only onto resting poses, including crouched idles.
     const exertion = Math.max(alarm, 1 - p.stamina / 100)
@@ -259,7 +287,7 @@ export class Actor {
     if (!first && !action) {
       const rest = 1 - T.MathUtils.smoothstep(speed, 0.12, 1.62)
       const rise = rest * Math.sin(this.breathing) * (0.007 + 0.009 * exertion)
-      bone('Chest').rotateX(rise)
+      chest.rotateX(rise)
       head.rotateX(-0.46 * rise)
       head.rotateZ(rest * 0.011 * Math.sin(0.72 * this.breathing))
     }
@@ -268,9 +296,9 @@ export class Actor {
     // One contact per half-cycle. Keep the stance flat, then roll off the
     // ball of the foot and lead the next landing with the heel.
     const stride = T.MathUtils.lerp(0.77 + 0.17 * this.runWeight, 0.47, this.crouch)
-    const sideStep = Math.abs(local.x)
-    const forward = -local.z
-    const travel = this.travel.clone().multiplyScalar(stride * this.walkWeight)
+    const sideStep = Math.abs(_local.x)
+    const forward = -_local.z
+    _travel.copy(this.travel).multiplyScalar(stride * this.walkWeight)
     const weight = Math.max(this.walkWeight, this.crouch)
     const step = T.MathUtils.smoothstep
     if (weight > 0.002)
@@ -288,59 +316,59 @@ export class Actor {
           this.walkWeight
         const lift = (0.066 + 0.073 * this.runWeight) * swing * (1 - 0.44 * this.crouch) * this.walkWeight
         const pivot = Math.max(0.073 * Math.sin(roll), -0.186 * Math.sin(roll)) - 0.098 * (1 - Math.cos(roll))
-        const point = new T.Vector3(
-          sign * (0.125 + 0.04 * this.crouch + 0.025 * sideStep * drive),
-          0.098 + pivot + lift,
-          0,
-        )
-          .applyQuaternion(yaw)
+        _point
+          .set(sign * (0.125 + 0.04 * this.crouch + 0.025 * sideStep * drive), 0.098 + pivot + lift, 0)
+          .applyQuaternion(_yaw)
           .add(this.body.position)
-          .addScaledVector(travel, along)
+          .addScaledVector(_travel, along)
         // Bound cross-steps on strafes so the swinging leg passes outside the knee.
-        const lateral = sign * local.x * along * stride * this.walkWeight
-        if (lateral < -0.088) point.add(new T.Vector3(sign * (-0.088 - lateral), 0, 0).applyQuaternion(yaw))
+        const lateral = sign * _local.x * along * stride * this.walkWeight
+        if (lateral < -0.088) _point.add(_lat.set(sign * (-0.088 - lateral), 0, 0).applyQuaternion(_yaw))
         for (const b of boxes) {
           const top = b.y + b.h / 2
           if (
             top > p.y + 0.01 &&
             top < p.y + 0.105 &&
-            Math.abs(point.x - b.x) < b.w / 2 &&
-            Math.abs(point.z - b.z) < b.d / 2
+            Math.abs(_point.x - b.x) < b.w / 2 &&
+            Math.abs(_point.z - b.z) < b.d / 2
           )
-            point.y = Math.max(point.y, top + 0.098 + lift + pivot)
+            _point.y = Math.max(_point.y, top + 0.098 + lift + pivot)
         }
-        const normal = foot.getWorldQuaternion(new T.Quaternion())
-        const shoe = new T.Quaternion()
-          .setFromEuler(
-            new T.Euler(roll, Math.PI + this.yaw! - sign * 0.065 - local.x * 0.19 * drive, 0, 'YXZ'),
-          )
-          .multiply(bind)
+        foot.getWorldQuaternion(_normal)
+        _euler.set(roll, Math.PI + this.yaw! - sign * 0.065 - _local.x * 0.19 * drive, 0, 'YXZ')
+        _shoe.setFromEuler(_euler).multiply(bind)
         const blend = step(weight, 0, 0.68)
-        solve(foot, point, new T.Vector3(sign * 0.13, 0, -1).applyQuaternion(yaw), blend)
-        orient(foot, normal.slerp(shoe, blend))
+        _pole.set(sign * 0.13, 0, -1).applyQuaternion(_yaw)
+        solve(foot, _point, _pole, blend)
+        orient(foot, _normal.slerp(_shoe, blend))
       })
     let target = stage
     if (lean > 0.02 && !stage)
-      target = new T.Vector3(-0.24, 0.43, -0.45)
-        .applyAxisAngle(new T.Vector3(0, 1, 0), p.yaw)
+      target = _target
+        .set(-0.24, 0.43, -0.45)
+        .applyAxisAngle(_up, p.yaw)
         .add(this.body.position)
     if (action === 'Pick_up' && id < 0 && item) {
       const side = Math.sin((age / 760 - 0.5) * Math.PI) * 0.14
-      target = new T.Vector3(side, 0.02, 0).applyQuaternion(yaw).add(item)
+      target = _target.set(side, 0.02, 0).applyQuaternion(_yaw).add(item)
     }
     if (action === 'Push') {
-      target = new T.Vector3(0.13, p.crouch ? 0.97 : 1.46, -0.69).applyQuaternion(yaw).add(p)
+      target = _target
+        .set(0.13, p.crouch ? 0.97 : 1.46, -0.69)
+        .applyQuaternion(_yaw)
+        .add(p)
     }
-    if (action === 'Switch_light') target = new T.Vector3().copy(rocker)
+    if (action === 'Switch_light') target = _target.copy(rocker)
     if (/^Open_|Peek/.test(action) && p.targetId !== undefined) {
       const i = p.targetId,
         b = hinge(i, doors[i]),
         locker = i > 0 && i < 5
       const x = locker ? (i % 2 ? 1 : -1) * 0.24 : i === 0 ? 0.5 : -0.33
       const side = Math.sign((p.x - b.x) * Math.sin(b.a) + (p.z - b.z) * Math.cos(b.a))
-      target = new T.Vector3(x, locker ? 1.14 : 1.09, locker ? 0.07 : 0.14 * side)
-        .applyAxisAngle(new T.Vector3(0, 1, 0), b.a)
-        .add(new T.Vector3(b.x, 0, b.z))
+      target = _target
+        .set(x, locker ? 1.14 : 1.09, locker ? 0.07 : 0.14 * side)
+        .applyAxisAngle(_up, b.a)
+        .add(_lat.set(b.x, 0, b.z))
     }
     const reach =
       action === 'Push'
