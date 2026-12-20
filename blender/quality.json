@@ -1,0 +1,5078 @@
+{
+ "phase_01.blend": {
+  "types": {
+   "EMPTY": 2,
+   "MESH": 88
+  },
+  "units": 1.0,
+  "checks": {},
+  "examples": {},
+  "rigs": {},
+  "morphs": {},
+  "materials": [
+   "iron",
+   "lime",
+   "moss",
+   "slab",
+   "stone",
+   "zinc"
+  ],
+  "images": 0,
+  "actions": []
+ },
+ "phase_02.blend": {
+  "types": {
+   "EMPTY": 29,
+   "MESH": 489
+  },
+  "units": 1.0,
+  "checks": {
+   "openOrNonManifold": 68
+  },
+  "examples": {
+   "openOrNonManifold": [
+    "Exam timetable",
+    "Pin",
+    "Exam timetable.001",
+    "Exam timetable.002",
+    "Exam timetable.003",
+    "Weld seam"
+   ]
+  },
+  "rigs": {},
+  "morphs": {},
+  "materials": [
+   "brass",
+   "carbon",
+   "check",
+   "cloth",
+   "cork",
+   "denim",
+   "glow",
+   "iron",
+   "ivory",
+   "khaki",
+   "leather",
+   "lime",
+   "linen",
+   "moss",
+   "oak",
+   "olive",
+   "page",
+   "red",
+   "rust",
+   "slab",
+   "steel",
+   "stone",
+   "strap",
+   "wine",
+   "wood",
+   "wool",
+   "zinc"
+  ],
+  "images": 0,
+  "actions": []
+ },
+ "phase_03.blend": {
+  "types": {
+   "EMPTY": 48,
+   "MESH": 1270,
+   "FONT": 6
+  },
+  "units": 1.0,
+  "checks": {
+   "openOrNonManifold": 75
+  },
+  "examples": {
+   "openOrNonManifold": [
+    "Exam timetable",
+    "Pin",
+    "Exam timetable.001",
+    "Exam timetable.002",
+    "Exam timetable.003",
+    "Handle"
+   ]
+  },
+  "rigs": {},
+  "morphs": {},
+  "materials": [
+   "brass",
+   "carbon",
+   "check",
+   "cloth",
+   "cork",
+   "denim",
+   "distant",
+   "glow",
+   "iron",
+   "ivory",
+   "khaki",
+   "leaf",
+   "leather",
+   "lime",
+   "linen",
+   "moss",
+   "night",
+   "oak",
+   "olive",
+   "page",
+   "red",
+   "redwood",
+   "rust",
+   "slab",
+   "steel",
+   "stone",
+   "strap",
+   "wine",
+   "wood",
+   "wool",
+   "zinc"
+  ],
+  "images": 0,
+  "actions": []
+ },
+ "phase_04.blend": {
+  "types": {
+   "EMPTY": 92,
+   "MESH": 1534,
+   "FONT": 7
+  },
+  "units": 1.0,
+  "checks": {
+   "openOrNonManifold": 152
+  },
+  "examples": {
+   "openOrNonManifold": [
+    "Exam timetable",
+    "Pin",
+    "Exam timetable.001",
+    "Exam timetable.002",
+    "Exam timetable.003",
+    "Handle"
+   ]
+  },
+  "rigs": {},
+  "morphs": {},
+  "materials": [
+   "alarm",
+   "amber",
+   "brass",
+   "can",
+   "carbon",
+   "card",
+   "check",
+   "cheese",
+   "cloth",
+   "cork",
+   "denim",
+   "distant",
+   "glass",
+   "glow",
+   "iron",
+   "ivory",
+   "khaki",
+   "knit",
+   "leaf",
+   "leather",
+   "lime",
+   "linen",
+   "moss",
+   "night",
+   "oak",
+   "olive",
+   "page",
+   "red",
+   "redwood",
+   "rust",
+   "slab",
+   "steel",
+   "stone",
+   "strap",
+   "tube",
+   "white",
+   "wine",
+   "wood",
+   "wool",
+   "zinc"
+  ],
+  "images": 0,
+  "actions": []
+ },
+ "phase_05.blend": {
+  "types": {
+   "EMPTY": 92,
+   "MESH": 1534,
+   "FONT": 7
+  },
+  "units": 1.0,
+  "checks": {
+   "openOrNonManifold": 152
+  },
+  "examples": {
+   "openOrNonManifold": [
+    "Exam timetable",
+    "Pin",
+    "Exam timetable.001",
+    "Exam timetable.002",
+    "Exam timetable.003",
+    "Handle"
+   ]
+  },
+  "rigs": {},
+  "morphs": {},
+  "materials": [
+   "alarm",
+   "amber",
+   "brass",
+   "can",
+   "carbon",
+   "card",
+   "check",
+   "cheese",
+   "cloth",
+   "cork",
+   "denim",
+   "distant",
+   "glass",
+   "glow",
+   "iron",
+   "ivory",
+   "khaki",
+   "knit",
+   "leaf",
+   "leather",
+   "lime",
+   "linen",
+   "moss",
+   "night",
+   "oak",
+   "olive",
+   "page",
+   "red",
+   "redwood",
+   "rust",
+   "slab",
+   "steel",
+   "stone",
+   "strap",
+   "tube",
+   "white",
+   "wine",
+   "wood",
+   "wool",
+   "zinc"
+  ],
+  "images": 129,
+  "actions": []
+ },
+ "phase_06.blend": {
+  "types": {
+   "EMPTY": 92,
+   "MESH": 1534,
+   "FONT": 7,
+   "LIGHT": 20,
+   "CAMERA": 4
+  },
+  "units": 1.0,
+  "checks": {
+   "openOrNonManifold": 152
+  },
+  "examples": {
+   "openOrNonManifold": [
+    "Exam timetable",
+    "Pin",
+    "Exam timetable.001",
+    "Exam timetable.002",
+    "Exam timetable.003",
+    "Handle"
+   ]
+  },
+  "rigs": {},
+  "morphs": {},
+  "materials": [
+   "alarm",
+   "amber",
+   "brass",
+   "can",
+   "carbon",
+   "card",
+   "check",
+   "cheese",
+   "cloth",
+   "cork",
+   "denim",
+   "distant",
+   "glass",
+   "glow",
+   "iron",
+   "ivory",
+   "khaki",
+   "knit",
+   "leaf",
+   "leather",
+   "lime",
+   "linen",
+   "moss",
+   "night",
+   "oak",
+   "olive",
+   "page",
+   "red",
+   "redwood",
+   "rust",
+   "slab",
+   "steel",
+   "stone",
+   "strap",
+   "tube",
+   "white",
+   "wine",
+   "wood",
+   "wool",
+   "zinc"
+  ],
+  "images": 129,
+  "actions": []
+ },
+ "phase_07.blend": {
+  "types": {
+   "EMPTY": 101,
+   "MESH": 1540,
+   "FONT": 7,
+   "ARMATURE": 3,
+   "LIGHT": 20,
+   "CAMERA": 4
+  },
+  "units": 1.0,
+  "checks": {
+   "openOrNonManifold": 155
+  },
+  "examples": {
+   "openOrNonManifold": [
+    "Exam timetable",
+    "Pin",
+    "Exam timetable.001",
+    "Exam timetable.002",
+    "Exam timetable.003",
+    "Handle"
+   ]
+  },
+  "rigs": {
+   "Hosteler": [
+    "Root",
+    "Hips",
+    "Spine",
+    "Chest",
+    "Neck",
+    "Head",
+    "Clavicle.R",
+    "UpperArm.R",
+    "Forearm.R",
+    "Hand.R",
+    "Index1.R",
+    "Index2.R",
+    "Index3.R",
+    "Middle1.R",
+    "Middle2.R",
+    "Middle3.R",
+    "Ring1.R",
+    "Ring2.R",
+    "Ring3.R",
+    "Little1.R",
+    "Little2.R",
+    "Little3.R",
+    "Thumb1.R",
+    "Thumb2.R",
+    "Thumb3.R",
+    "Clavicle.L",
+    "UpperArm.L",
+    "Forearm.L",
+    "Hand.L",
+    "Index1.L",
+    "Index2.L",
+    "Index3.L",
+    "Middle1.L",
+    "Middle2.L",
+    "Middle3.L",
+    "Ring1.L",
+    "Ring2.L",
+    "Ring3.L",
+    "Little1.L",
+    "Little2.L",
+    "Little3.L",
+    "Thumb1.L",
+    "Thumb2.L",
+    "Thumb3.L",
+    "Thigh.R",
+    "Shin.R",
+    "Foot.R",
+    "Toe.R",
+    "Thigh.L",
+    "Shin.L",
+    "Foot.L",
+    "Toe.L"
+   ],
+   "Saboteur": [
+    "Root",
+    "Hips",
+    "Spine",
+    "Chest",
+    "Neck",
+    "Head",
+    "Clavicle.R",
+    "UpperArm.R",
+    "Forearm.R",
+    "Hand.R",
+    "Index1.R",
+    "Index2.R",
+    "Index3.R",
+    "Middle1.R",
+    "Middle2.R",
+    "Middle3.R",
+    "Ring1.R",
+    "Ring2.R",
+    "Ring3.R",
+    "Little1.R",
+    "Little2.R",
+    "Little3.R",
+    "Thumb1.R",
+    "Thumb2.R",
+    "Thumb3.R",
+    "Clavicle.L",
+    "UpperArm.L",
+    "Forearm.L",
+    "Hand.L",
+    "Index1.L",
+    "Index2.L",
+    "Index3.L",
+    "Middle1.L",
+    "Middle2.L",
+    "Middle3.L",
+    "Ring1.L",
+    "Ring2.L",
+    "Ring3.L",
+    "Little1.L",
+    "Little2.L",
+    "Little3.L",
+    "Thumb1.L",
+    "Thumb2.L",
+    "Thumb3.L",
+    "Thigh.R",
+    "Shin.R",
+    "Foot.R",
+    "Toe.R",
+    "Thigh.L",
+    "Shin.L",
+    "Foot.L",
+    "Toe.L"
+   ],
+   "Warden": [
+    "Root",
+    "Hips",
+    "Spine",
+    "Chest",
+    "Neck",
+    "Head",
+    "Clavicle.R",
+    "UpperArm.R",
+    "Forearm.R",
+    "Hand.R",
+    "Index1.R",
+    "Index2.R",
+    "Index3.R",
+    "Middle1.R",
+    "Middle2.R",
+    "Middle3.R",
+    "Ring1.R",
+    "Ring2.R",
+    "Ring3.R",
+    "Little1.R",
+    "Little2.R",
+    "Little3.R",
+    "Thumb1.R",
+    "Thumb2.R",
+    "Thumb3.R",
+    "Clavicle.L",
+    "UpperArm.L",
+    "Forearm.L",
+    "Hand.L",
+    "Index1.L",
+    "Index2.L",
+    "Index3.L",
+    "Middle1.L",
+    "Middle2.L",
+    "Middle3.L",
+    "Ring1.L",
+    "Ring2.L",
+    "Ring3.L",
+    "Little1.L",
+    "Little2.L",
+    "Little3.L",
+    "Thumb1.L",
+    "Thumb2.L",
+    "Thumb3.L",
+    "Thigh.R",
+    "Shin.R",
+    "Foot.R",
+    "Toe.R",
+    "Thigh.L",
+    "Shin.L",
+    "Foot.L",
+    "Toe.L"
+   ]
+  },
+  "morphs": {
+   "Key": [
+    "Basis",
+    "Blink",
+    "Alarm",
+    "Scowl",
+    "JawOpen"
+   ],
+   "Key.001": [
+    "Basis",
+    "Blink",
+    "Alarm",
+    "Scowl",
+    "JawOpen"
+   ],
+   "Key.002": [
+    "Basis",
+    "Blink",
+    "Alarm",
+    "Scowl",
+    "JawOpen"
+   ]
+  },
+  "materials": [
+   "alarm",
+   "amber",
+   "brass",
+   "can",
+   "carbon",
+   "card",
+   "check",
+   "cheese",
+   "cloth",
+   "cork",
+   "denim",
+   "distant",
+   "eye",
+   "face0",
+   "face1",
+   "face2",
+   "glass",
+   "glow",
+   "hair",
+   "iris",
+   "iron",
+   "ivory",
+   "khaki",
+   "knit",
+   "leaf",
+   "leather",
+   "lime",
+   "linen",
+   "moss",
+   "night",
+   "oak",
+   "olive",
+   "page",
+   "red",
+   "redwood",
+   "rust",
+   "shoe",
+   "skin",
+   "slab",
+   "steel",
+   "stone",
+   "strap",
+   "tube",
+   "white",
+   "wine",
+   "wood",
+   "wool",
+   "zinc"
+  ],
+  "images": 129,
+  "actions": []
+ },
+ "phase_08.blend": {
+  "types": {
+   "EMPTY": 101,
+   "MESH": 1540,
+   "FONT": 7,
+   "ARMATURE": 3,
+   "LIGHT": 29,
+   "CAMERA": 7
+  },
+  "units": 1.0,
+  "checks": {
+   "openOrNonManifold": 155
+  },
+  "examples": {
+   "openOrNonManifold": [
+    "Exam timetable",
+    "Pin",
+    "Exam timetable.001",
+    "Exam timetable.002",
+    "Exam timetable.003",
+    "Handle"
+   ]
+  },
+  "rigs": {
+   "Hosteler": [
+    "Root",
+    "Hips",
+    "Spine",
+    "Chest",
+    "Neck",
+    "Head",
+    "Clavicle.R",
+    "UpperArm.R",
+    "Forearm.R",
+    "Hand.R",
+    "Index1.R",
+    "Index2.R",
+    "Index3.R",
+    "Middle1.R",
+    "Middle2.R",
+    "Middle3.R",
+    "Ring1.R",
+    "Ring2.R",
+    "Ring3.R",
+    "Little1.R",
+    "Little2.R",
+    "Little3.R",
+    "Thumb1.R",
+    "Thumb2.R",
+    "Thumb3.R",
+    "Clavicle.L",
+    "UpperArm.L",
+    "Forearm.L",
+    "Hand.L",
+    "Index1.L",
+    "Index2.L",
+    "Index3.L",
+    "Middle1.L",
+    "Middle2.L",
+    "Middle3.L",
+    "Ring1.L",
+    "Ring2.L",
+    "Ring3.L",
+    "Little1.L",
+    "Little2.L",
+    "Little3.L",
+    "Thumb1.L",
+    "Thumb2.L",
+    "Thumb3.L",
+    "Thigh.R",
+    "Shin.R",
+    "Foot.R",
+    "Toe.R",
+    "Thigh.L",
+    "Shin.L",
+    "Foot.L",
+    "Toe.L"
+   ],
+   "Saboteur": [
+    "Root",
+    "Hips",
+    "Spine",
+    "Chest",
+    "Neck",
+    "Head",
+    "Clavicle.R",
+    "UpperArm.R",
+    "Forearm.R",
+    "Hand.R",
+    "Index1.R",
+    "Index2.R",
+    "Index3.R",
+    "Middle1.R",
+    "Middle2.R",
+    "Middle3.R",
+    "Ring1.R",
+    "Ring2.R",
+    "Ring3.R",
+    "Little1.R",
+    "Little2.R",
+    "Little3.R",
+    "Thumb1.R",
+    "Thumb2.R",
+    "Thumb3.R",
+    "Clavicle.L",
+    "UpperArm.L",
+    "Forearm.L",
+    "Hand.L",
+    "Index1.L",
+    "Index2.L",
+    "Index3.L",
+    "Middle1.L",
+    "Middle2.L",
+    "Middle3.L",
+    "Ring1.L",
+    "Ring2.L",
+    "Ring3.L",
+    "Little1.L",
+    "Little2.L",
+    "Little3.L",
+    "Thumb1.L",
+    "Thumb2.L",
+    "Thumb3.L",
+    "Thigh.R",
+    "Shin.R",
+    "Foot.R",
+    "Toe.R",
+    "Thigh.L",
+    "Shin.L",
+    "Foot.L",
+    "Toe.L"
+   ],
+   "Warden": [
+    "Root",
+    "Hips",
+    "Spine",
+    "Chest",
+    "Neck",
+    "Head",
+    "Clavicle.R",
+    "UpperArm.R",
+    "Forearm.R",
+    "Hand.R",
+    "Index1.R",
+    "Index2.R",
+    "Index3.R",
+    "Middle1.R",
+    "Middle2.R",
+    "Middle3.R",
+    "Ring1.R",
+    "Ring2.R",
+    "Ring3.R",
+    "Little1.R",
+    "Little2.R",
+    "Little3.R",
+    "Thumb1.R",
+    "Thumb2.R",
+    "Thumb3.R",
+    "Clavicle.L",
+    "UpperArm.L",
+    "Forearm.L",
+    "Hand.L",
+    "Index1.L",
+    "Index2.L",
+    "Index3.L",
+    "Middle1.L",
+    "Middle2.L",
+    "Middle3.L",
+    "Ring1.L",
+    "Ring2.L",
+    "Ring3.L",
+    "Little1.L",
+    "Little2.L",
+    "Little3.L",
+    "Thumb1.L",
+    "Thumb2.L",
+    "Thumb3.L",
+    "Thigh.R",
+    "Shin.R",
+    "Foot.R",
+    "Toe.R",
+    "Thigh.L",
+    "Shin.L",
+    "Foot.L",
+    "Toe.L"
+   ]
+  },
+  "morphs": {
+   "Key": [
+    "Basis",
+    "Blink",
+    "Alarm",
+    "Scowl",
+    "JawOpen"
+   ],
+   "Key.001": [
+    "Basis",
+    "Blink",
+    "Alarm",
+    "Scowl",
+    "JawOpen"
+   ],
+   "Key.002": [
+    "Basis",
+    "Blink",
+    "Alarm",
+    "Scowl",
+    "JawOpen"
+   ]
+  },
+  "materials": [
+   "alarm",
+   "amber",
+   "brass",
+   "can",
+   "carbon",
+   "card",
+   "check",
+   "cheese",
+   "cloth",
+   "cork",
+   "denim",
+   "distant",
+   "eye",
+   "face0",
+   "face1",
+   "face2",
+   "glass",
+   "glow",
+   "hair",
+   "iris",
+   "iron",
+   "ivory",
+   "khaki",
+   "knit",
+   "leaf",
+   "leather",
+   "lime",
+   "linen",
+   "moss",
+   "night",
+   "oak",
+   "olive",
+   "page",
+   "red",
+   "redwood",
+   "rust",
+   "shoe",
+   "skin",
+   "slab",
+   "steel",
+   "stone",
+   "strap",
+   "tube",
+   "white",
+   "wine",
+   "wood",
+   "wool",
+   "zinc"
+  ],
+  "images": 129,
+  "actions": [
+   "Curtain_-1 | Breeze",
+   "Curtain_1 | Breeze",
+   "Door207_Hinge | Close_207",
+   "Door207_Hinge | Creak_207",
+   "Door207_Hinge | Open_207",
+   "Door207_Hinge | Peek_207",
+   "Drawer_-1 | Slide_-1",
+   "Drawer_1 | Slide_1",
+   "East_L_locker | LockerEast-1",
+   "East_R_locker | LockerEast1",
+   "Fan_rotor | Uneven_fan",
+   "Fluorescent | Flicker",
+   "Fluorescent.001 | Flicker",
+   "Hosteler | Crouch",
+   "Hosteler | Crouch_walk",
+   "Hosteler | Drop",
+   "Hosteler | Frightened",
+   "Hosteler | Hide_object",
+   "Hosteler | Hold",
+   "Hosteler | Idle_breathing",
+   "Hosteler | Look_behind",
+   "Hosteler | Nervous_idle",
+   "Hosteler | Open_almirah",
+   "Hosteler | Phone_flashlight",
+   "Hosteler | Pick_up",
+   "Hosteler | Run",
+   "Hosteler | Switch_light",
+   "Hosteler | Walk",
+   "Key | Frightened_facial",
+   "Key.001 | Frightened_facial",
+   "Key.002 | Angry_facial",
+   "Lever_207_-1 | Turn_handle",
+   "Lever_207_1 | Turn_handle",
+   "Pizza_lid | Open_pizza",
+   "Rocker | Lights_off",
+   "Rocker | Lights_on",
+   "Saboteur | Crouch",
+   "Saboteur | Crouch_walk",
+   "Saboteur | Drop",
+   "Saboteur | Frightened",
+   "Saboteur | Hide_object",
+   "Saboteur | Hold",
+   "Saboteur | Idle_breathing",
+   "Saboteur | Look_behind",
+   "Saboteur | Nervous_idle",
+   "Saboteur | Open_almirah",
+   "Saboteur | Phone_flashlight",
+   "Saboteur | Pick_up",
+   "Saboteur | Run",
+   "Saboteur | Switch_light",
+   "Saboteur | Walk",
+   "Warden | Angry",
+   "Warden | Catch",
+   "Warden | Enter_room",
+   "Warden | Flashlight_scan",
+   "Warden | Heavy_walk",
+   "Warden | Look_around",
+   "Warden | Open_door",
+   "Warden | Peek_through_door",
+   "Warden | Point",
+   "Warden | Suspicious_idle",
+   "West_L_locker | LockerWest-1",
+   "West_R_locker | LockerWest1"
+  ]
+ },
+ "phase_09.blend": {
+  "types": {
+   "EMPTY": 101,
+   "MESH": 1540,
+   "FONT": 7,
+   "ARMATURE": 3,
+   "LIGHT": 29,
+   "CAMERA": 7
+  },
+  "units": 1.0,
+  "checks": {
+   "openOrNonManifold": 155
+  },
+  "examples": {
+   "openOrNonManifold": [
+    "Exam timetable",
+    "Pin",
+    "Exam timetable.001",
+    "Exam timetable.002",
+    "Exam timetable.003",
+    "Handle"
+   ]
+  },
+  "rigs": {
+   "Hosteler": [
+    "Root",
+    "Hips",
+    "Spine",
+    "Chest",
+    "Neck",
+    "Head",
+    "Clavicle.R",
+    "UpperArm.R",
+    "Forearm.R",
+    "Hand.R",
+    "Index1.R",
+    "Index2.R",
+    "Index3.R",
+    "Middle1.R",
+    "Middle2.R",
+    "Middle3.R",
+    "Ring1.R",
+    "Ring2.R",
+    "Ring3.R",
+    "Little1.R",
+    "Little2.R",
+    "Little3.R",
+    "Thumb1.R",
+    "Thumb2.R",
+    "Thumb3.R",
+    "Clavicle.L",
+    "UpperArm.L",
+    "Forearm.L",
+    "Hand.L",
+    "Index1.L",
+    "Index2.L",
+    "Index3.L",
+    "Middle1.L",
+    "Middle2.L",
+    "Middle3.L",
+    "Ring1.L",
+    "Ring2.L",
+    "Ring3.L",
+    "Little1.L",
+    "Little2.L",
+    "Little3.L",
+    "Thumb1.L",
+    "Thumb2.L",
+    "Thumb3.L",
+    "Thigh.R",
+    "Shin.R",
+    "Foot.R",
+    "Toe.R",
+    "Thigh.L",
+    "Shin.L",
+    "Foot.L",
+    "Toe.L"
+   ],
+   "Saboteur": [
+    "Root",
+    "Hips",
+    "Spine",
+    "Chest",
+    "Neck",
+    "Head",
+    "Clavicle.R",
+    "UpperArm.R",
+    "Forearm.R",
+    "Hand.R",
+    "Index1.R",
+    "Index2.R",
+    "Index3.R",
+    "Middle1.R",
+    "Middle2.R",
+    "Middle3.R",
+    "Ring1.R",
+    "Ring2.R",
+    "Ring3.R",
+    "Little1.R",
+    "Little2.R",
+    "Little3.R",
+    "Thumb1.R",
+    "Thumb2.R",
+    "Thumb3.R",
+    "Clavicle.L",
+    "UpperArm.L",
+    "Forearm.L",
+    "Hand.L",
+    "Index1.L",
+    "Index2.L",
+    "Index3.L",
+    "Middle1.L",
+    "Middle2.L",
+    "Middle3.L",
+    "Ring1.L",
+    "Ring2.L",
+    "Ring3.L",
+    "Little1.L",
+    "Little2.L",
+    "Little3.L",
+    "Thumb1.L",
+    "Thumb2.L",
+    "Thumb3.L",
+    "Thigh.R",
+    "Shin.R",
+    "Foot.R",
+    "Toe.R",
+    "Thigh.L",
+    "Shin.L",
+    "Foot.L",
+    "Toe.L"
+   ],
+   "Warden": [
+    "Root",
+    "Hips",
+    "Spine",
+    "Chest",
+    "Neck",
+    "Head",
+    "Clavicle.R",
+    "UpperArm.R",
+    "Forearm.R",
+    "Hand.R",
+    "Index1.R",
+    "Index2.R",
+    "Index3.R",
+    "Middle1.R",
+    "Middle2.R",
+    "Middle3.R",
+    "Ring1.R",
+    "Ring2.R",
+    "Ring3.R",
+    "Little1.R",
+    "Little2.R",
+    "Little3.R",
+    "Thumb1.R",
+    "Thumb2.R",
+    "Thumb3.R",
+    "Clavicle.L",
+    "UpperArm.L",
+    "Forearm.L",
+    "Hand.L",
+    "Index1.L",
+    "Index2.L",
+    "Index3.L",
+    "Middle1.L",
+    "Middle2.L",
+    "Middle3.L",
+    "Ring1.L",
+    "Ring2.L",
+    "Ring3.L",
+    "Little1.L",
+    "Little2.L",
+    "Little3.L",
+    "Thumb1.L",
+    "Thumb2.L",
+    "Thumb3.L",
+    "Thigh.R",
+    "Shin.R",
+    "Foot.R",
+    "Toe.R",
+    "Thigh.L",
+    "Shin.L",
+    "Foot.L",
+    "Toe.L"
+   ]
+  },
+  "morphs": {
+   "Key": [
+    "Basis",
+    "Blink",
+    "Alarm",
+    "Scowl",
+    "JawOpen"
+   ],
+   "Key.001": [
+    "Basis",
+    "Blink",
+    "Alarm",
+    "Scowl",
+    "JawOpen"
+   ],
+   "Key.002": [
+    "Basis",
+    "Blink",
+    "Alarm",
+    "Scowl",
+    "JawOpen"
+   ]
+  },
+  "materials": [
+   "alarm",
+   "amber",
+   "brass",
+   "can",
+   "carbon",
+   "card",
+   "check",
+   "cheese",
+   "cloth",
+   "cork",
+   "denim",
+   "distant",
+   "eye",
+   "face0",
+   "face1",
+   "face2",
+   "glass",
+   "glow",
+   "hair",
+   "iris",
+   "iron",
+   "ivory",
+   "khaki",
+   "knit",
+   "leaf",
+   "leather",
+   "lime",
+   "linen",
+   "moss",
+   "night",
+   "oak",
+   "olive",
+   "page",
+   "red",
+   "redwood",
+   "rust",
+   "shoe",
+   "skin",
+   "slab",
+   "steel",
+   "stone",
+   "strap",
+   "tube",
+   "white",
+   "wine",
+   "wood",
+   "wool",
+   "zinc"
+  ],
+  "images": 129,
+  "actions": [
+   "Curtain_-1 | Breeze",
+   "Curtain_1 | Breeze",
+   "Door207_Hinge | Close_207",
+   "Door207_Hinge | Creak_207",
+   "Door207_Hinge | Open_207",
+   "Door207_Hinge | Peek_207",
+   "Drawer_-1 | Slide_-1",
+   "Drawer_1 | Slide_1",
+   "East_L_locker | LockerEast-1",
+   "East_R_locker | LockerEast1",
+   "Fan_rotor | Uneven_fan",
+   "Fluorescent | Flicker",
+   "Fluorescent.001 | Flicker",
+   "Hosteler | Crouch",
+   "Hosteler | Crouch_walk",
+   "Hosteler | Drop",
+   "Hosteler | Frightened",
+   "Hosteler | Hide_object",
+   "Hosteler | Hold",
+   "Hosteler | Idle_breathing",
+   "Hosteler | Look_behind",
+   "Hosteler | Nervous_idle",
+   "Hosteler | Open_almirah",
+   "Hosteler | Phone_flashlight",
+   "Hosteler | Pick_up",
+   "Hosteler | Run",
+   "Hosteler | Switch_light",
+   "Hosteler | Walk",
+   "Key | Frightened_facial",
+   "Key.001 | Frightened_facial",
+   "Key.002 | Angry_facial",
+   "Lever_207_-1 | Turn_handle",
+   "Lever_207_1 | Turn_handle",
+   "Pizza_lid | Open_pizza",
+   "Rocker | Lights_off",
+   "Rocker | Lights_on",
+   "Saboteur | Crouch",
+   "Saboteur | Crouch_walk",
+   "Saboteur | Drop",
+   "Saboteur | Frightened",
+   "Saboteur | Hide_object",
+   "Saboteur | Hold",
+   "Saboteur | Idle_breathing",
+   "Saboteur | Look_behind",
+   "Saboteur | Nervous_idle",
+   "Saboteur | Open_almirah",
+   "Saboteur | Phone_flashlight",
+   "Saboteur | Pick_up",
+   "Saboteur | Run",
+   "Saboteur | Switch_light",
+   "Saboteur | Walk",
+   "Warden | Angry",
+   "Warden | Catch",
+   "Warden | Enter_room",
+   "Warden | Flashlight_scan",
+   "Warden | Heavy_walk",
+   "Warden | Look_around",
+   "Warden | Open_door",
+   "Warden | Peek_through_door",
+   "Warden | Point",
+   "Warden | Suspicious_idle",
+   "West_L_locker | LockerWest-1",
+   "West_R_locker | LockerWest1"
+  ]
+ },
+ "phase_10.blend": {
+  "types": {
+   "EMPTY": 102,
+   "MESH": 1682,
+   "FONT": 7,
+   "ARMATURE": 3,
+   "LIGHT": 29,
+   "CAMERA": 8
+  },
+  "units": 1.0,
+  "checks": {
+   "openOrNonManifold": 156
+  },
+  "examples": {
+   "openOrNonManifold": [
+    "Exam timetable",
+    "Pin",
+    "Exam timetable.001",
+    "Exam timetable.002",
+    "Exam timetable.003",
+    "Handle"
+   ]
+  },
+  "rigs": {
+   "Hosteler": [
+    "Root",
+    "Hips",
+    "Spine",
+    "Chest",
+    "Neck",
+    "Head",
+    "Clavicle.R",
+    "UpperArm.R",
+    "Forearm.R",
+    "Hand.R",
+    "Index1.R",
+    "Index2.R",
+    "Index3.R",
+    "Middle1.R",
+    "Middle2.R",
+    "Middle3.R",
+    "Ring1.R",
+    "Ring2.R",
+    "Ring3.R",
+    "Little1.R",
+    "Little2.R",
+    "Little3.R",
+    "Thumb1.R",
+    "Thumb2.R",
+    "Thumb3.R",
+    "Clavicle.L",
+    "UpperArm.L",
+    "Forearm.L",
+    "Hand.L",
+    "Index1.L",
+    "Index2.L",
+    "Index3.L",
+    "Middle1.L",
+    "Middle2.L",
+    "Middle3.L",
+    "Ring1.L",
+    "Ring2.L",
+    "Ring3.L",
+    "Little1.L",
+    "Little2.L",
+    "Little3.L",
+    "Thumb1.L",
+    "Thumb2.L",
+    "Thumb3.L",
+    "Thigh.R",
+    "Shin.R",
+    "Foot.R",
+    "Toe.R",
+    "Thigh.L",
+    "Shin.L",
+    "Foot.L",
+    "Toe.L"
+   ],
+   "Saboteur": [
+    "Root",
+    "Hips",
+    "Spine",
+    "Chest",
+    "Neck",
+    "Head",
+    "Clavicle.R",
+    "UpperArm.R",
+    "Forearm.R",
+    "Hand.R",
+    "Index1.R",
+    "Index2.R",
+    "Index3.R",
+    "Middle1.R",
+    "Middle2.R",
+    "Middle3.R",
+    "Ring1.R",
+    "Ring2.R",
+    "Ring3.R",
+    "Little1.R",
+    "Little2.R",
+    "Little3.R",
+    "Thumb1.R",
+    "Thumb2.R",
+    "Thumb3.R",
+    "Clavicle.L",
+    "UpperArm.L",
+    "Forearm.L",
+    "Hand.L",
+    "Index1.L",
+    "Index2.L",
+    "Index3.L",
+    "Middle1.L",
+    "Middle2.L",
+    "Middle3.L",
+    "Ring1.L",
+    "Ring2.L",
+    "Ring3.L",
+    "Little1.L",
+    "Little2.L",
+    "Little3.L",
+    "Thumb1.L",
+    "Thumb2.L",
+    "Thumb3.L",
+    "Thigh.R",
+    "Shin.R",
+    "Foot.R",
+    "Toe.R",
+    "Thigh.L",
+    "Shin.L",
+    "Foot.L",
+    "Toe.L"
+   ],
+   "Warden": [
+    "Root",
+    "Hips",
+    "Spine",
+    "Chest",
+    "Neck",
+    "Head",
+    "Clavicle.R",
+    "UpperArm.R",
+    "Forearm.R",
+    "Hand.R",
+    "Index1.R",
+    "Index2.R",
+    "Index3.R",
+    "Middle1.R",
+    "Middle2.R",
+    "Middle3.R",
+    "Ring1.R",
+    "Ring2.R",
+    "Ring3.R",
+    "Little1.R",
+    "Little2.R",
+    "Little3.R",
+    "Thumb1.R",
+    "Thumb2.R",
+    "Thumb3.R",
+    "Clavicle.L",
+    "UpperArm.L",
+    "Forearm.L",
+    "Hand.L",
+    "Index1.L",
+    "Index2.L",
+    "Index3.L",
+    "Middle1.L",
+    "Middle2.L",
+    "Middle3.L",
+    "Ring1.L",
+    "Ring2.L",
+    "Ring3.L",
+    "Little1.L",
+    "Little2.L",
+    "Little3.L",
+    "Thumb1.L",
+    "Thumb2.L",
+    "Thumb3.L",
+    "Thigh.R",
+    "Shin.R",
+    "Foot.R",
+    "Toe.R",
+    "Thigh.L",
+    "Shin.L",
+    "Foot.L",
+    "Toe.L"
+   ]
+  },
+  "morphs": {
+   "Key": [
+    "Basis",
+    "Blink",
+    "Alarm",
+    "Scowl",
+    "JawOpen"
+   ],
+   "Key.001": [
+    "Basis",
+    "Blink",
+    "Alarm",
+    "Scowl",
+    "JawOpen"
+   ],
+   "Key.002": [
+    "Basis",
+    "Blink",
+    "Alarm",
+    "Scowl",
+    "JawOpen"
+   ]
+  },
+  "materials": [
+   "alarm",
+   "amber",
+   "brass",
+   "can",
+   "carbon",
+   "card",
+   "check",
+   "cheese",
+   "cloth",
+   "cork",
+   "denim",
+   "distant",
+   "Dust \u2022 forward scattering",
+   "eye",
+   "face0",
+   "face1",
+   "face2",
+   "glass",
+   "glow",
+   "hair",
+   "iris",
+   "iron",
+   "ivory",
+   "khaki",
+   "knit",
+   "leaf",
+   "leather",
+   "lime",
+   "linen",
+   "moss",
+   "night",
+   "oak",
+   "olive",
+   "page",
+   "red",
+   "redwood",
+   "rust",
+   "shoe",
+   "skin",
+   "slab",
+   "steel",
+   "stone",
+   "strap",
+   "tube",
+   "white",
+   "wine",
+   "wood",
+   "wool",
+   "zinc"
+  ],
+  "images": 129,
+  "actions": [
+   "Corridor cage.001Action",
+   "Corridor cage.002Action",
+   "Corridor cage.003Action",
+   "Corridor cageAction",
+   "Courtyard fill.001Action",
+   "Courtyard fillAction",
+   "Courtyard sodiumAction",
+   "Curtain_-1 | Breeze",
+   "Curtain_1 | Breeze",
+   "Distant alarmAction",
+   "Door spillAction",
+   "Door207_Hinge | Close_207",
+   "Door207_Hinge | Creak_207",
+   "Door207_Hinge | Open_207",
+   "Door207_Hinge | Peek_207",
+   "Door207_HingeAction",
+   "Drawer_-1 | Slide_-1",
+   "Drawer_1 | Slide_1",
+   "East_L_locker | LockerEast-1",
+   "East_R_locker | LockerEast1",
+   "Fan_rotor | Uneven_fan",
+   "Fluorescent | Flicker",
+   "Fluorescent.001 | Flicker",
+   "Fluorescent.001Action",
+   "FluorescentAction",
+   "Hosteler | Crouch",
+   "Hosteler | Crouch_walk",
+   "Hosteler | Drop",
+   "Hosteler | Frightened",
+   "Hosteler | Hide_object",
+   "Hosteler | Hold",
+   "Hosteler | Idle_breathing",
+   "Hosteler | Look_behind",
+   "Hosteler | Nervous_idle",
+   "Hosteler | Open_almirah",
+   "Hosteler | Phone_flashlight",
+   "Hosteler | Pick_up",
+   "Hosteler | Run",
+   "Hosteler | Switch_light",
+   "Hosteler | Walk",
+   "Inspection strip.001Action",
+   "Inspection stripAction",
+   "Key | Frightened_facial",
+   "Key.001 | Frightened_facial",
+   "Key.002 | Angry_facial",
+   "Lamp bounceAction",
+   "Lever_207_-1 | Turn_handle",
+   "Lever_207_1 | Turn_handle",
+   "Moon fillAction",
+   "Pizza_lid | Open_pizza",
+   "Rocker | Lights_off",
+   "Rocker | Lights_on",
+   "RockerAction",
+   "Saboteur | Crouch",
+   "Saboteur | Crouch_walk",
+   "Saboteur | Drop",
+   "Saboteur | Frightened",
+   "Saboteur | Hide_object",
+   "Saboteur | Hold",
+   "Saboteur | Idle_breathing",
+   "Saboteur | Look_behind",
+   "Saboteur | Nervous_idle",
+   "Saboteur | Open_almirah",
+   "Saboteur | Phone_flashlight",
+   "Saboteur | Pick_up",
+   "Saboteur | Run",
+   "Saboteur | Switch_light",
+   "Saboteur | Walk",
+   "Search beamAction",
+   "Study poolAction",
+   "Suspended dustAction",
+   "Threshold crimsonAction",
+   "Torch hazeAction",
+   "tubeAction",
+   "Under doorAction",
+   "Warden | Angry",
+   "Warden | Catch",
+   "Warden | Enter_room",
+   "Warden | Flashlight_scan",
+   "Warden | Heavy_walk",
+   "Warden | Look_around",
+   "Warden | Open_door",
+   "Warden | Peek_through_door",
+   "Warden | Point",
+   "Warden | Suspicious_idle",
+   "WardenAction",
+   "West_L_locker | LockerWest-1",
+   "West_R_locker | LockerWest1",
+   "Window slashAction"
+  ]
+ },
+ "warden_master.blend": {
+  "types": {
+   "EMPTY": 102,
+   "MESH": 1682,
+   "FONT": 7,
+   "ARMATURE": 3,
+   "LIGHT": 29,
+   "CAMERA": 8
+  },
+  "units": 1.0,
+  "checks": {
+   "openOrNonManifold": 156
+  },
+  "examples": {
+   "openOrNonManifold": [
+    "Exam timetable",
+    "Pin",
+    "Exam timetable.001",
+    "Exam timetable.002",
+    "Exam timetable.003",
+    "Handle"
+   ]
+  },
+  "rigs": {
+   "Hosteler": [
+    "Root",
+    "Hips",
+    "Spine",
+    "Chest",
+    "Neck",
+    "Head",
+    "Clavicle.R",
+    "UpperArm.R",
+    "Forearm.R",
+    "Hand.R",
+    "Index1.R",
+    "Index2.R",
+    "Index3.R",
+    "Middle1.R",
+    "Middle2.R",
+    "Middle3.R",
+    "Ring1.R",
+    "Ring2.R",
+    "Ring3.R",
+    "Little1.R",
+    "Little2.R",
+    "Little3.R",
+    "Thumb1.R",
+    "Thumb2.R",
+    "Thumb3.R",
+    "Clavicle.L",
+    "UpperArm.L",
+    "Forearm.L",
+    "Hand.L",
+    "Index1.L",
+    "Index2.L",
+    "Index3.L",
+    "Middle1.L",
+    "Middle2.L",
+    "Middle3.L",
+    "Ring1.L",
+    "Ring2.L",
+    "Ring3.L",
+    "Little1.L",
+    "Little2.L",
+    "Little3.L",
+    "Thumb1.L",
+    "Thumb2.L",
+    "Thumb3.L",
+    "Thigh.R",
+    "Shin.R",
+    "Foot.R",
+    "Toe.R",
+    "Thigh.L",
+    "Shin.L",
+    "Foot.L",
+    "Toe.L"
+   ],
+   "Saboteur": [
+    "Root",
+    "Hips",
+    "Spine",
+    "Chest",
+    "Neck",
+    "Head",
+    "Clavicle.R",
+    "UpperArm.R",
+    "Forearm.R",
+    "Hand.R",
+    "Index1.R",
+    "Index2.R",
+    "Index3.R",
+    "Middle1.R",
+    "Middle2.R",
+    "Middle3.R",
+    "Ring1.R",
+    "Ring2.R",
+    "Ring3.R",
+    "Little1.R",
+    "Little2.R",
+    "Little3.R",
+    "Thumb1.R",
+    "Thumb2.R",
+    "Thumb3.R",
+    "Clavicle.L",
+    "UpperArm.L",
+    "Forearm.L",
+    "Hand.L",
+    "Index1.L",
+    "Index2.L",
+    "Index3.L",
+    "Middle1.L",
+    "Middle2.L",
+    "Middle3.L",
+    "Ring1.L",
+    "Ring2.L",
+    "Ring3.L",
+    "Little1.L",
+    "Little2.L",
+    "Little3.L",
+    "Thumb1.L",
+    "Thumb2.L",
+    "Thumb3.L",
+    "Thigh.R",
+    "Shin.R",
+    "Foot.R",
+    "Toe.R",
+    "Thigh.L",
+    "Shin.L",
+    "Foot.L",
+    "Toe.L"
+   ],
+   "Warden": [
+    "Root",
+    "Hips",
+    "Spine",
+    "Chest",
+    "Neck",
+    "Head",
+    "Clavicle.R",
+    "UpperArm.R",
+    "Forearm.R",
+    "Hand.R",
+    "Index1.R",
+    "Index2.R",
+    "Index3.R",
+    "Middle1.R",
+    "Middle2.R",
+    "Middle3.R",
+    "Ring1.R",
+    "Ring2.R",
+    "Ring3.R",
+    "Little1.R",
+    "Little2.R",
+    "Little3.R",
+    "Thumb1.R",
+    "Thumb2.R",
+    "Thumb3.R",
+    "Clavicle.L",
+    "UpperArm.L",
+    "Forearm.L",
+    "Hand.L",
+    "Index1.L",
+    "Index2.L",
+    "Index3.L",
+    "Middle1.L",
+    "Middle2.L",
+    "Middle3.L",
+    "Ring1.L",
+    "Ring2.L",
+    "Ring3.L",
+    "Little1.L",
+    "Little2.L",
+    "Little3.L",
+    "Thumb1.L",
+    "Thumb2.L",
+    "Thumb3.L",
+    "Thigh.R",
+    "Shin.R",
+    "Foot.R",
+    "Toe.R",
+    "Thigh.L",
+    "Shin.L",
+    "Foot.L",
+    "Toe.L"
+   ]
+  },
+  "morphs": {
+   "Key": [
+    "Basis",
+    "Blink",
+    "Alarm",
+    "Scowl",
+    "JawOpen"
+   ],
+   "Key.001": [
+    "Basis",
+    "Blink",
+    "Alarm",
+    "Scowl",
+    "JawOpen"
+   ],
+   "Key.002": [
+    "Basis",
+    "Blink",
+    "Alarm",
+    "Scowl",
+    "JawOpen"
+   ]
+  },
+  "materials": [
+   "alarm",
+   "amber",
+   "brass",
+   "can",
+   "carbon",
+   "card",
+   "check",
+   "cheese",
+   "cloth",
+   "cork",
+   "denim",
+   "distant",
+   "Dust \u2022 forward scattering",
+   "eye",
+   "face0",
+   "face1",
+   "face2",
+   "glass",
+   "glow",
+   "hair",
+   "iris",
+   "iron",
+   "ivory",
+   "khaki",
+   "knit",
+   "leaf",
+   "leather",
+   "lime",
+   "linen",
+   "moss",
+   "night",
+   "oak",
+   "olive",
+   "page",
+   "red",
+   "redwood",
+   "rust",
+   "shoe",
+   "skin",
+   "slab",
+   "steel",
+   "stone",
+   "strap",
+   "tube",
+   "white",
+   "wine",
+   "wood",
+   "wool",
+   "zinc"
+  ],
+  "images": 129,
+  "actions": [
+   "Corridor cage.001Action",
+   "Corridor cage.002Action",
+   "Corridor cage.003Action",
+   "Corridor cageAction",
+   "Courtyard fill.001Action",
+   "Courtyard fillAction",
+   "Courtyard sodiumAction",
+   "Curtain_-1 | Breeze",
+   "Curtain_1 | Breeze",
+   "Distant alarmAction",
+   "Door spillAction",
+   "Door207_Hinge | Close_207",
+   "Door207_Hinge | Creak_207",
+   "Door207_Hinge | Open_207",
+   "Door207_Hinge | Peek_207",
+   "Door207_HingeAction",
+   "Drawer_-1 | Slide_-1",
+   "Drawer_1 | Slide_1",
+   "East_L_locker | LockerEast-1",
+   "East_R_locker | LockerEast1",
+   "Fan_rotor | Uneven_fan",
+   "Fluorescent | Flicker",
+   "Fluorescent.001 | Flicker",
+   "Fluorescent.001Action",
+   "FluorescentAction",
+   "Hosteler | Crouch",
+   "Hosteler | Crouch_walk",
+   "Hosteler | Drop",
+   "Hosteler | Frightened",
+   "Hosteler | Hide_object",
+   "Hosteler | Hold",
+   "Hosteler | Idle_breathing",
+   "Hosteler | Look_behind",
+   "Hosteler | Nervous_idle",
+   "Hosteler | Open_almirah",
+   "Hosteler | Phone_flashlight",
+   "Hosteler | Pick_up",
+   "Hosteler | Run",
+   "Hosteler | Switch_light",
+   "Hosteler | Walk",
+   "Inspection strip.001Action",
+   "Inspection stripAction",
+   "Key | Frightened_facial",
+   "Key.001 | Frightened_facial",
+   "Key.002 | Angry_facial",
+   "Lamp bounceAction",
+   "Lever_207_-1 | Turn_handle",
+   "Lever_207_1 | Turn_handle",
+   "Moon fillAction",
+   "Pizza_lid | Open_pizza",
+   "Rocker | Lights_off",
+   "Rocker | Lights_on",
+   "RockerAction",
+   "Saboteur | Crouch",
+   "Saboteur | Crouch_walk",
+   "Saboteur | Drop",
+   "Saboteur | Frightened",
+   "Saboteur | Hide_object",
+   "Saboteur | Hold",
+   "Saboteur | Idle_breathing",
+   "Saboteur | Look_behind",
+   "Saboteur | Nervous_idle",
+   "Saboteur | Open_almirah",
+   "Saboteur | Phone_flashlight",
+   "Saboteur | Pick_up",
+   "Saboteur | Run",
+   "Saboteur | Switch_light",
+   "Saboteur | Walk",
+   "Search beamAction",
+   "Study poolAction",
+   "Suspended dustAction",
+   "Threshold crimsonAction",
+   "Torch hazeAction",
+   "tubeAction",
+   "Under doorAction",
+   "Warden | Angry",
+   "Warden | Catch",
+   "Warden | Enter_room",
+   "Warden | Flashlight_scan",
+   "Warden | Heavy_walk",
+   "Warden | Look_around",
+   "Warden | Open_door",
+   "Warden | Peek_through_door",
+   "Warden | Point",
+   "Warden | Suspicious_idle",
+   "WardenAction",
+   "West_L_locker | LockerWest-1",
+   "West_R_locker | LockerWest1",
+   "Window slashAction"
+  ],
+  "transforms": {
+   "Room_207": [
+    null,
+    [
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Ceiling_Room": [
+    null,
+    [
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Notices": [
+    null,
+    [
+     2.2,
+     0.046,
+     1.863
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Desk socket": [
+    null,
+    [
+     -1.98,
+     7.14,
+     1.182
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Bed socket": [
+    null,
+    [
+     -4.19,
+     2.2,
+     0.426
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Bed socket.001": [
+    null,
+    [
+     4.19,
+     2.2,
+     0.426
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Block_C": [
+    null,
+    [
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Ceiling_C": [
+    null,
+    [
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Threshold_204": [
+    null,
+    [
+     -4.77,
+     -2.926,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Fixed_leaf_204": [
+    "Threshold_204",
+    [
+     -4.2035,
+     -2.987,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Room ID": [
+    "Fixed_leaf_204",
+    [
+     -4.77,
+     -2.88,
+     1.846
+    ],
+    [
+     0.19112,
+     0.0931,
+     0.0016
+    ]
+   ],
+   "Lever_204_-1": [
+    "Fixed_leaf_204",
+    [
+     -5.1785,
+     -2.894,
+     1.091
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Threshold_206": [
+    null,
+    [
+     -1.89,
+     -2.926,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Fixed_leaf_206": [
+    "Threshold_206",
+    [
+     -1.3235,
+     -2.987,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Room ID.001": [
+    "Fixed_leaf_206",
+    [
+     -1.89,
+     -2.88,
+     1.846
+    ],
+    [
+     0.19032,
+     0.0931,
+     0.0016
+    ]
+   ],
+   "Lever_206_-1": [
+    "Fixed_leaf_206",
+    [
+     -2.2985,
+     -2.894,
+     1.091
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Threshold_208": [
+    null,
+    [
+     1.89,
+     -2.926,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Fixed_leaf_208": [
+    "Threshold_208",
+    [
+     2.4565,
+     -2.987,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Room ID.002": [
+    "Fixed_leaf_208",
+    [
+     1.89,
+     -2.88,
+     1.846
+    ],
+    [
+     0.19072,
+     0.0931,
+     0.0016
+    ]
+   ],
+   "Lever_208_-1": [
+    "Fixed_leaf_208",
+    [
+     1.4815,
+     -2.894,
+     1.091
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Threshold_210": [
+    null,
+    [
+     4.77,
+     -2.926,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Fixed_leaf_210": [
+    "Threshold_210",
+    [
+     5.3365,
+     -2.987,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Room ID.003": [
+    "Fixed_leaf_210",
+    [
+     4.77,
+     -2.88,
+     1.846
+    ],
+    [
+     0.19099,
+     0.0931,
+     0.0016
+    ]
+   ],
+   "Lever_210_-1": [
+    "Fixed_leaf_210",
+    [
+     4.3615,
+     -2.894,
+     1.091
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Threshold_207": [
+    null,
+    [
+     0.0,
+     -0.1,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Door207_Hinge": [
+    "Threshold_207",
+    [
+     -0.76,
+     -0.064,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Room ID.004": [
+    "Door207_Hinge",
+    [
+     0.0,
+     -0.171,
+     1.846
+    ],
+    [
+     0.19365,
+     0.0931,
+     0.0016
+    ]
+   ],
+   "Lever_207_-1": [
+    "Door207_Hinge",
+    [
+     0.602,
+     -0.157,
+     1.091
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Room ID.005": [
+    "Door207_Hinge",
+    [
+     0.0,
+     -0.025,
+     1.846
+    ],
+    [
+     0.19365,
+     0.0931,
+     0.0016
+    ]
+   ],
+   "Lever_207_1": [
+    "Door207_Hinge",
+    [
+     0.602,
+     -0.039,
+     1.091
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Cot_West": [
+    null,
+    [
+     -3.39,
+     2.79,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Almirah_West": [
+    null,
+    [
+     -3.14,
+     6.69,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "West_L_locker": [
+    "Almirah_West",
+    [
+     -3.739,
+     6.283,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "West_R_locker": [
+    "Almirah_West",
+    [
+     -2.541,
+     6.283,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Cot_East": [
+    null,
+    [
+     3.39,
+     2.79,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Almirah_East": [
+    null,
+    [
+     3.14,
+     6.69,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "East_L_locker": [
+    "Almirah_East",
+    [
+     2.541,
+     6.283,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "East_R_locker": [
+    "Almirah_East",
+    [
+     3.739,
+     6.283,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Study_table": [
+    null,
+    [
+     0.0,
+     6.385,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Drawer_-1": [
+    "Study_table",
+    [
+     -0.64,
+     5.915,
+     0.675
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Drawer_1": [
+    "Study_table",
+    [
+     0.64,
+     5.915,
+     0.675
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Chair_-1": [
+    null,
+    [
+     -0.546,
+     5.44,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Chair_1": [
+    null,
+    [
+     0.546,
+     5.44,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Waste_bin": [
+    null,
+    [
+     1.64,
+     5.843,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Courtyard_grille": [
+    null,
+    [
+     0.0,
+     7.18,
+     0.94
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Curtain_-1": [
+    "Courtyard_grille",
+    [
+     -1.842,
+     6.974,
+     3.012
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Curtain_1": [
+    "Courtyard_grille",
+    [
+     1.842,
+     6.974,
+     3.012
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Crompton_fan": [
+    null,
+    [
+     0.0,
+     3.6,
+     3.17
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Fan_rotor": [
+    "Crompton_fan",
+    [
+     0.0,
+     3.6,
+     2.82
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "HIDE_UnderBed_West": [
+    "Cot_West",
+    [
+     -3.39,
+     2.79,
+     0.18
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "HIDE_Locker_West": [
+    "Almirah_West",
+    [
+     -3.14,
+     6.69,
+     0.94
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "HIDE_UnderBed_East": [
+    "Cot_East",
+    [
+     3.39,
+     2.79,
+     0.18
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "HIDE_Locker_East": [
+    "Almirah_East",
+    [
+     3.14,
+     6.69,
+     0.94
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "HIDE_Drawer-1": [
+    "Drawer_-1",
+    [
+     -0.64,
+     6.265,
+     0.675
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "HIDE_Drawer1": [
+    "Drawer_1",
+    [
+     0.64,
+     6.265,
+     0.675
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "HIDE_Bin": [
+    "Waste_bin",
+    [
+     1.64,
+     5.843,
+     0.248
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "electric_kettle": [
+    null,
+    [
+     0.99,
+     6.297,
+     0.835
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Pickup_electric_kettle": [
+    "electric_kettle",
+    [
+     0.99,
+     6.297,
+     0.96514
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "bluetooth_speaker": [
+    null,
+    [
+     -0.485,
+     6.169,
+     0.835
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Pickup_bluetooth_speaker": [
+    "bluetooth_speaker",
+    [
+     -0.485,
+     6.169,
+     0.87982
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "pizza_box": [
+    null,
+    [
+     2.34,
+     2.29,
+     0.005
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Pickup_pizza_box": [
+    "pizza_box",
+    [
+     2.34,
+     2.29,
+     0.03308
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Pizza_lid": [
+    "pizza_box",
+    [
+     2.26795,
+     2.43955,
+     0.058
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Pizza type": [
+    "Pizza_lid",
+    [
+     2.34043,
+     2.2891,
+     0.062
+    ],
+    [
+     0.11391,
+     0.0295,
+     0.0016
+    ]
+   ],
+   "energy_drink": [
+    null,
+    [
+     1.663,
+     2.169,
+     0.003
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Pickup_energy_drink": [
+    "energy_drink",
+    [
+     1.663,
+     2.169,
+     0.08454
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "charging_wires": [
+    null,
+    [
+     -0.52,
+     6.54,
+     0.836
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Pickup_charging_wires": [
+    "charging_wires",
+    [
+     -0.52,
+     6.54,
+     0.87056
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "cigarette_packet": [
+    null,
+    [
+     -0.21,
+     6.106,
+     0.837
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Pickup_cigarette_packet": [
+    "cigarette_packet",
+    [
+     -0.21,
+     6.106,
+     0.89424
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "amber_bottle": [
+    null,
+    [
+     1.049,
+     6.685,
+     0.835
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Pickup_amber_bottle": [
+    "amber_bottle",
+    [
+     1.049,
+     6.685,
+     0.9565
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "tablet_pouch": [
+    null,
+    [
+     0.169,
+     6.204,
+     0.839
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Pickup_tablet_pouch": [
+    "tablet_pouch",
+    [
+     0.169,
+     6.204,
+     0.84926
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Hosteler": [
+    null,
+    [
+     -1.505,
+     3.81,
+     0.0
+    ],
+    [
+     0.614,
+     0.22208,
+     1.73356
+    ]
+   ],
+   "Grip.R": [
+    "Hosteler",
+    [
+     -1.81902,
+     3.86574,
+     0.78398
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Grip.L": [
+    "Hosteler",
+    [
+     -1.26614,
+     3.59867,
+     0.78398
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "PackMount": [
+    "Hosteler",
+    [
+     -1.44581,
+     3.93253,
+     1.26499
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Hosteler_costume": [
+    "Hosteler",
+    [
+     -1.505,
+     3.81,
+     0.0
+    ],
+    [
+     0.70953,
+     0.53699,
+     1.77184
+    ]
+   ],
+   "Hosteler_portrait": [
+    "Hosteler",
+    [
+     -1.505,
+     3.81,
+     0.0
+    ],
+    [
+     0.15166,
+     0.23123,
+     0.22759
+    ]
+   ],
+   "Saboteur": [
+    null,
+    [
+     1.719,
+     4.213,
+     0.0
+    ],
+    [
+     0.614,
+     0.22208,
+     1.71156
+    ]
+   ],
+   "Grip.R.001": [
+    "Saboteur",
+    [
+     1.4679,
+     4.01637,
+     0.78398
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Grip.L.001": [
+    "Saboteur",
+    [
+     2.03579,
+     4.24981,
+     0.78398
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "PackMount.001": [
+    "Saboteur",
+    [
+     1.66727,
+     4.33886,
+     1.26499
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Saboteur_costume": [
+    "Saboteur",
+    [
+     1.719,
+     4.213,
+     0.0
+    ],
+    [
+     0.70953,
+     0.53699,
+     1.74985
+    ]
+   ],
+   "Saboteur_portrait": [
+    "Saboteur",
+    [
+     1.719,
+     4.213,
+     0.0
+    ],
+    [
+     0.15057,
+     0.23123,
+     0.22759
+    ]
+   ],
+   "Warden": [
+    null,
+    [
+     -3.5,
+     -1.55,
+     0.0
+    ],
+    [
+     0.70303,
+     0.27098,
+     1.75655
+    ]
+   ],
+   "Grip.R.002": [
+    "Warden",
+    [
+     -3.32064,
+     -1.90152,
+     0.82732
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Grip.L.002": [
+    "Warden",
+    [
+     -3.4136,
+     -1.19848,
+     0.78398
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "PackMount.002": [
+    "Warden",
+    [
+     -3.63608,
+     -1.55,
+     1.26499
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Warden_costume": [
+    "Warden",
+    [
+     -3.5,
+     -1.55,
+     0.0
+    ],
+    [
+     0.80492,
+     0.47407,
+     1.78091
+    ]
+   ],
+   "Warden_portrait": [
+    "Warden",
+    [
+     -3.5,
+     -1.55,
+     0.0
+    ],
+    [
+     0.16601,
+     0.23123,
+     0.22759
+    ]
+   ],
+   "warden_torch": [
+    null,
+    [
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "warden_torch_mount": [
+    "warden_torch",
+    [
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "spectacles": [
+    null,
+    [
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "spectacles_mount": [
+    "spectacles",
+    [
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "backpack": [
+    null,
+    [
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "backpack_mount": [
+    "backpack",
+    [
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "wristwatch": [
+    null,
+    [
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "wristwatch_mount": [
+    "wristwatch",
+    [
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "brass_keys": [
+    null,
+    [
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "brass_keys_mount": [
+    "brass_keys",
+    [
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "student_phone": [
+    null,
+    [
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "student_phone_mount": [
+    "student_phone",
+    [
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "switchboard": [
+    null,
+    [
+     -1.162,
+     0.056,
+     1.335
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "switchboard_mount": [
+    "switchboard",
+    [
+     -1.162,
+     0.056,
+     1.335
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Strip_-1": [
+    null,
+    [
+     -4.16,
+     3.709,
+     2.699
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Strip_1": [
+    null,
+    [
+     4.16,
+     3.709,
+     2.699
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Bulkhead_0": [
+    null,
+    [
+     -5.25,
+     -0.244,
+     2.601
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Bulkhead_1": [
+    null,
+    [
+     -1.246,
+     -0.244,
+     2.601
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Bulkhead_2": [
+    null,
+    [
+     1.7,
+     -0.244,
+     2.601
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Bulkhead_3": [
+    null,
+    [
+     5.25,
+     -0.244,
+     2.601
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Fluorescent_0": [
+    null,
+    [
+     -5.1,
+     -1.488,
+     3.291
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Fluorescent_1": [
+    null,
+    [
+     -1.54,
+     -1.488,
+     3.291
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Fluorescent_2": [
+    null,
+    [
+     2.02,
+     -1.488,
+     3.291
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Fluorescent_3": [
+    null,
+    [
+     5.41,
+     -1.488,
+     3.291
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Study pool": [
+    null,
+    [
+     -0.655,
+     6.412,
+     1.247
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Lamp bounce": [
+    null,
+    [
+     -0.91,
+     5.89,
+     1.655
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Courtyard sodium": [
+    null,
+    [
+     -2.64,
+     8.78,
+     2.995
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Window slash": [
+    null,
+    [
+     -2.448,
+     8.889,
+     2.522
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Distant alarm": [
+    null,
+    [
+     1.733,
+     12.763,
+     2.432
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Moon fill": [
+    null,
+    [
+     0.0,
+     3.26,
+     3.047
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Door spill": [
+    null,
+    [
+     0.43,
+     0.97,
+     2.38
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Inspection strip": [
+    null,
+    [
+     -3.891,
+     3.709,
+     2.67
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Courtyard fill": [
+    null,
+    [
+     -7.959,
+     -1.52,
+     2.226
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Inspection strip.001": [
+    null,
+    [
+     3.891,
+     3.709,
+     2.67
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Courtyard fill.001": [
+    null,
+    [
+     7.959,
+     -1.52,
+     2.226
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Corridor cage": [
+    null,
+    [
+     -5.25,
+     -0.49,
+     2.602
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Corridor cage.001": [
+    null,
+    [
+     -1.246,
+     -0.49,
+     2.602
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Corridor cage.002": [
+    null,
+    [
+     1.7,
+     -0.49,
+     2.602
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Corridor cage.003": [
+    null,
+    [
+     5.25,
+     -0.49,
+     2.602
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Fluorescent": [
+    null,
+    [
+     -5.1,
+     -1.47,
+     3.058
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Fluorescent.001": [
+    null,
+    [
+     2.02,
+     -1.47,
+     3.058
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Under door": [
+    null,
+    [
+     0.236,
+     -0.28,
+     0.051
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Search beam": [
+    null,
+    [
+     -3.15884,
+     -1.8755,
+     0.81527
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Threshold crimson": [
+    null,
+    [
+     0.396,
+     -0.79,
+     1.95
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Rim.002": [
+    null,
+    [
+     39.584,
+     0.224,
+     1.89
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Key": [
+    null,
+    [
+     40.56,
+     -0.486,
+     2.055
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Fill": [
+    null,
+    [
+     39.552,
+     -0.34,
+     1.556
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Rim.003": [
+    null,
+    [
+     44.584,
+     0.224,
+     1.89
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Key.001": [
+    null,
+    [
+     45.56,
+     -0.486,
+     2.055
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Fill.001": [
+    null,
+    [
+     44.552,
+     -0.34,
+     1.556
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Rim.004": [
+    null,
+    [
+     49.584,
+     0.224,
+     1.89
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Key.002": [
+    null,
+    [
+     50.56,
+     -0.486,
+     2.055
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Fill.002": [
+    null,
+    [
+     49.552,
+     -0.34,
+     1.556
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "UCX_floor": [
+    "Room_207",
+    [
+     0.0,
+     3.6,
+     -0.071
+    ],
+    [
+     8.5,
+     7.2,
+     0.14
+    ]
+   ],
+   "UCX_Long wall": [
+    "Room_207",
+    [
+     -4.35,
+     3.6,
+     1.7
+    ],
+    [
+     0.2,
+     7.2,
+     3.4
+    ]
+   ],
+   "UCX_Entrance": [
+    "Room_207",
+    [
+     -2.605,
+     -0.1,
+     1.7
+    ],
+    [
+     3.69,
+     0.2,
+     3.4
+    ]
+   ],
+   "UCX_Courtyard": [
+    "Room_207",
+    [
+     -3.1,
+     7.3,
+     1.7
+    ],
+    [
+     2.7,
+     0.2,
+     3.4
+    ]
+   ],
+   "UCX_Long wall.001": [
+    "Room_207",
+    [
+     4.35,
+     3.6,
+     1.7
+    ],
+    [
+     0.2,
+     7.2,
+     3.4
+    ]
+   ],
+   "UCX_Entrance.001": [
+    "Room_207",
+    [
+     2.605,
+     -0.1,
+     1.7
+    ],
+    [
+     3.69,
+     0.2,
+     3.4
+    ]
+   ],
+   "UCX_Courtyard.001": [
+    "Room_207",
+    [
+     3.1,
+     7.3,
+     1.7
+    ],
+    [
+     2.7,
+     0.2,
+     3.4
+    ]
+   ],
+   "UCX_Lintel": [
+    "Room_207",
+    [
+     0.0,
+     -0.1,
+     3.155
+    ],
+    [
+     1.52,
+     0.2,
+     0.49
+    ]
+   ],
+   "UCX_Sill": [
+    "Room_207",
+    [
+     0.0,
+     7.3,
+     0.46
+    ],
+    [
+     3.5,
+     0.2,
+     0.92
+    ]
+   ],
+   "UCX_Over window": [
+    "Room_207",
+    [
+     0.0,
+     7.3,
+     3.125
+    ],
+    [
+     3.5,
+     0.2,
+     0.55
+    ]
+   ],
+   "UCX_Foot": [
+    "Cot_West",
+    [
+     -4.026,
+     1.63,
+     0.4
+    ],
+    [
+     0.06,
+     0.06,
+     0.8
+    ]
+   ],
+   "UCX_Foot.001": [
+    "Cot_West",
+    [
+     -4.026,
+     3.95,
+     0.4
+    ],
+    [
+     0.06,
+     0.06,
+     0.8
+    ]
+   ],
+   "UCX_Foot.002": [
+    "Cot_West",
+    [
+     -2.754,
+     1.63,
+     0.4
+    ],
+    [
+     0.06,
+     0.06,
+     0.8
+    ]
+   ],
+   "UCX_Foot.003": [
+    "Cot_West",
+    [
+     -2.754,
+     3.95,
+     0.4
+    ],
+    [
+     0.06,
+     0.06,
+     0.8
+    ]
+   ],
+   "UCX_Bed": [
+    "Cot_West",
+    [
+     -3.39,
+     2.79,
+     0.55
+    ],
+    [
+     1.34,
+     2.38,
+     0.33
+    ]
+   ],
+   "UCX_Hide_UnderBed_West": [
+    "Cot_West",
+    [
+     -3.39,
+     2.79,
+     0.18
+    ],
+    [
+     1.15,
+     2.14,
+     0.36
+    ]
+   ],
+   "UCX_Side": [
+    "Almirah_West",
+    [
+     -3.731,
+     6.69,
+     1.14
+    ],
+    [
+     0.037,
+     0.76,
+     2.08
+    ]
+   ],
+   "UCX_Side.001": [
+    "Almirah_West",
+    [
+     -2.549,
+     6.69,
+     1.14
+    ],
+    [
+     0.037,
+     0.76,
+     2.08
+    ]
+   ],
+   "UCX_Back": [
+    "Almirah_West",
+    [
+     -3.14,
+     7.054,
+     1.14
+    ],
+    [
+     1.17,
+     0.032,
+     2.08
+    ]
+   ],
+   "UCX_Shelf": [
+    "Almirah_West",
+    [
+     -3.14,
+     6.69,
+     0.125
+    ],
+    [
+     1.219,
+     0.76,
+     0.046
+    ]
+   ],
+   "UCX_Shelf.001": [
+    "Almirah_West",
+    [
+     -3.14,
+     6.69,
+     1.724
+    ],
+    [
+     1.219,
+     0.76,
+     0.046
+    ]
+   ],
+   "UCX_Shelf.002": [
+    "Almirah_West",
+    [
+     -3.14,
+     6.69,
+     2.178
+    ],
+    [
+     1.219,
+     0.76,
+     0.046
+    ]
+   ],
+   "UCX_Hide_Locker_West": [
+    "Almirah_West",
+    [
+     -3.14,
+     6.69,
+     0.94
+    ],
+    [
+     1.085,
+     0.637,
+     1.54
+    ]
+   ],
+   "UCX_Leaf": [
+    "West_L_locker",
+    [
+     -3.442,
+     6.283,
+     1.15
+    ],
+    [
+     0.587,
+     0.043,
+     2.008
+    ]
+   ],
+   "UCX_Leaf.001": [
+    "West_R_locker",
+    [
+     -2.838,
+     6.283,
+     1.15
+    ],
+    [
+     0.587,
+     0.043,
+     2.008
+    ]
+   ],
+   "UCX_Foot.004": [
+    "Cot_East",
+    [
+     2.754,
+     1.63,
+     0.4
+    ],
+    [
+     0.06,
+     0.06,
+     0.8
+    ]
+   ],
+   "UCX_Foot.005": [
+    "Cot_East",
+    [
+     2.754,
+     3.95,
+     0.4
+    ],
+    [
+     0.06,
+     0.06,
+     0.8
+    ]
+   ],
+   "UCX_Foot.006": [
+    "Cot_East",
+    [
+     4.026,
+     1.63,
+     0.4
+    ],
+    [
+     0.06,
+     0.06,
+     0.8
+    ]
+   ],
+   "UCX_Foot.007": [
+    "Cot_East",
+    [
+     4.026,
+     3.95,
+     0.4
+    ],
+    [
+     0.06,
+     0.06,
+     0.8
+    ]
+   ],
+   "UCX_Bed.001": [
+    "Cot_East",
+    [
+     3.39,
+     2.79,
+     0.55
+    ],
+    [
+     1.34,
+     2.38,
+     0.33
+    ]
+   ],
+   "UCX_Hide_UnderBed_East": [
+    "Cot_East",
+    [
+     3.39,
+     2.79,
+     0.18
+    ],
+    [
+     1.15,
+     2.14,
+     0.36
+    ]
+   ],
+   "UCX_Side.002": [
+    "Almirah_East",
+    [
+     2.549,
+     6.69,
+     1.14
+    ],
+    [
+     0.037,
+     0.76,
+     2.08
+    ]
+   ],
+   "UCX_Side.003": [
+    "Almirah_East",
+    [
+     3.731,
+     6.69,
+     1.14
+    ],
+    [
+     0.037,
+     0.76,
+     2.08
+    ]
+   ],
+   "UCX_Back.001": [
+    "Almirah_East",
+    [
+     3.14,
+     7.054,
+     1.14
+    ],
+    [
+     1.17,
+     0.032,
+     2.08
+    ]
+   ],
+   "UCX_Shelf.003": [
+    "Almirah_East",
+    [
+     3.14,
+     6.69,
+     0.125
+    ],
+    [
+     1.219,
+     0.76,
+     0.046
+    ]
+   ],
+   "UCX_Shelf.004": [
+    "Almirah_East",
+    [
+     3.14,
+     6.69,
+     1.724
+    ],
+    [
+     1.219,
+     0.76,
+     0.046
+    ]
+   ],
+   "UCX_Shelf.005": [
+    "Almirah_East",
+    [
+     3.14,
+     6.69,
+     2.178
+    ],
+    [
+     1.219,
+     0.76,
+     0.046
+    ]
+   ],
+   "UCX_Hide_Locker_East": [
+    "Almirah_East",
+    [
+     3.14,
+     6.69,
+     0.94
+    ],
+    [
+     1.085,
+     0.637,
+     1.54
+    ]
+   ],
+   "UCX_Leaf.002": [
+    "East_L_locker",
+    [
+     2.838,
+     6.283,
+     1.15
+    ],
+    [
+     0.587,
+     0.043,
+     2.008
+    ]
+   ],
+   "UCX_Leaf.003": [
+    "East_R_locker",
+    [
+     3.442,
+     6.283,
+     1.15
+    ],
+    [
+     0.587,
+     0.043,
+     2.008
+    ]
+   ],
+   "UCX_Table": [
+    "Study_table",
+    [
+     0.0,
+     6.385,
+     0.733
+    ],
+    [
+     2.66,
+     1.02,
+     0.202
+    ]
+   ],
+   "UCX_Leg": [
+    "Study_table",
+    [
+     -1.237,
+     5.954,
+     0.38
+    ],
+    [
+     0.085,
+     0.085,
+     0.76
+    ]
+   ],
+   "UCX_Leg.001": [
+    "Study_table",
+    [
+     -1.237,
+     6.816,
+     0.38
+    ],
+    [
+     0.085,
+     0.085,
+     0.76
+    ]
+   ],
+   "UCX_Hide_Drawer-1": [
+    "Drawer_-1",
+    [
+     -0.64,
+     6.265,
+     0.675
+    ],
+    [
+     1.12,
+     0.55,
+     0.105
+    ]
+   ],
+   "UCX_Leg.002": [
+    "Drawer_-1",
+    [
+     0.597,
+     5.484,
+     1.055
+    ],
+    [
+     0.085,
+     0.085,
+     0.76
+    ]
+   ],
+   "UCX_Leg.003": [
+    "Drawer_-1",
+    [
+     0.597,
+     6.346,
+     1.055
+    ],
+    [
+     0.085,
+     0.085,
+     0.76
+    ]
+   ],
+   "UCX_Hide_Drawer1": [
+    "Drawer_1",
+    [
+     0.64,
+     6.265,
+     0.675
+    ],
+    [
+     1.12,
+     0.55,
+     0.105
+    ]
+   ],
+   "UCX_Chair": [
+    "Chair_-1",
+    [
+     -0.546,
+     5.44,
+     0.446
+    ],
+    [
+     0.48,
+     0.49,
+     0.89
+    ]
+   ],
+   "UCX_Chair.001": [
+    "Chair_1",
+    [
+     0.546,
+     5.44,
+     0.446
+    ],
+    [
+     0.48,
+     0.49,
+     0.89
+    ]
+   ],
+   "UCX_Hide_Bin": [
+    "Waste_bin",
+    [
+     1.64,
+     5.843,
+     0.248
+    ],
+    [
+     0.239,
+     0.239,
+     0.425
+    ]
+   ],
+   "UCX_Rim": [
+    "Waste_bin",
+    [
+     1.828,
+     5.843,
+     0.25
+    ],
+    [
+     0.02,
+     0.128,
+     0.51
+    ]
+   ],
+   "UCX_Rim.001": [
+    "Waste_bin",
+    [
+     1.7921,
+     5.9535,
+     0.25
+    ],
+    [
+     0.02,
+     0.128,
+     0.51
+    ]
+   ],
+   "UCX_Rim.002": [
+    "Waste_bin",
+    [
+     1.6981,
+     6.0218,
+     0.25
+    ],
+    [
+     0.02,
+     0.128,
+     0.51
+    ]
+   ],
+   "UCX_Rim.003": [
+    "Waste_bin",
+    [
+     1.5819,
+     6.0218,
+     0.25
+    ],
+    [
+     0.02,
+     0.128,
+     0.51
+    ]
+   ],
+   "UCX_Rim.004": [
+    "Waste_bin",
+    [
+     1.4879,
+     5.9535,
+     0.25
+    ],
+    [
+     0.02,
+     0.128,
+     0.51
+    ]
+   ],
+   "UCX_Rim.005": [
+    "Waste_bin",
+    [
+     1.452,
+     5.843,
+     0.25
+    ],
+    [
+     0.02,
+     0.128,
+     0.51
+    ]
+   ],
+   "UCX_Rim.006": [
+    "Waste_bin",
+    [
+     1.4879,
+     5.7325,
+     0.25
+    ],
+    [
+     0.02,
+     0.128,
+     0.51
+    ]
+   ],
+   "UCX_Rim.007": [
+    "Waste_bin",
+    [
+     1.5819,
+     5.6642,
+     0.25
+    ],
+    [
+     0.02,
+     0.128,
+     0.51
+    ]
+   ],
+   "UCX_Rim.008": [
+    "Waste_bin",
+    [
+     1.6981,
+     5.6642,
+     0.25
+    ],
+    [
+     0.02,
+     0.128,
+     0.51
+    ]
+   ],
+   "UCX_Rim.009": [
+    "Waste_bin",
+    [
+     1.7921,
+     5.7325,
+     0.25
+    ],
+    [
+     0.02,
+     0.128,
+     0.51
+    ]
+   ],
+   "UCX_Grille": [
+    "Courtyard_grille",
+    [
+     0.0,
+     7.18,
+     1.89
+    ],
+    [
+     3.5,
+     0.1,
+     1.9
+    ]
+   ],
+   "UCX_floor.001": [
+    "Block_C",
+    [
+     0.0,
+     -1.575,
+     -0.071
+    ],
+    [
+     14.8,
+     2.75,
+     0.14
+    ]
+   ],
+   "UCX_Opposite rooms": [
+    "Block_C",
+    [
+     0.0,
+     -3.05,
+     1.7
+    ],
+    [
+     14.8,
+     0.2,
+     3.4
+    ]
+   ],
+   "UCX_Outer wall": [
+    "Block_C",
+    [
+     -5.925,
+     -0.1,
+     1.7
+    ],
+    [
+     2.95,
+     0.2,
+     3.4
+    ]
+   ],
+   "UCX_End": [
+    "Block_C",
+    [
+     -7.5,
+     -0.433,
+     1.7
+    ],
+    [
+     0.2,
+     0.466,
+     3.4
+    ]
+   ],
+   "UCX_End.001": [
+    "Block_C",
+    [
+     -7.5,
+     -2.717,
+     1.7
+    ],
+    [
+     0.2,
+     0.466,
+     3.4
+    ]
+   ],
+   "UCX_End sill": [
+    "Block_C",
+    [
+     -7.5,
+     -1.575,
+     0.399
+    ],
+    [
+     0.2,
+     1.819,
+     0.798
+    ]
+   ],
+   "UCX_Crown": [
+    "Block_C",
+    [
+     -7.5,
+     -1.575,
+     3.128
+    ],
+    [
+     0.2,
+     1.819,
+     0.544
+    ]
+   ],
+   "UCX_Bars": [
+    "Block_C",
+    [
+     -7.5,
+     -1.575,
+     1.837
+    ],
+    [
+     0.09,
+     1.82,
+     2.08
+    ]
+   ],
+   "UCX_Outer wall.001": [
+    "Block_C",
+    [
+     5.925,
+     -0.1,
+     1.7
+    ],
+    [
+     2.95,
+     0.2,
+     3.4
+    ]
+   ],
+   "UCX_End.002": [
+    "Block_C",
+    [
+     7.5,
+     -0.433,
+     1.7
+    ],
+    [
+     0.2,
+     0.466,
+     3.4
+    ]
+   ],
+   "UCX_End.003": [
+    "Block_C",
+    [
+     7.5,
+     -2.717,
+     1.7
+    ],
+    [
+     0.2,
+     0.466,
+     3.4
+    ]
+   ],
+   "UCX_End sill.001": [
+    "Block_C",
+    [
+     7.5,
+     -1.575,
+     0.399
+    ],
+    [
+     0.2,
+     1.819,
+     0.798
+    ]
+   ],
+   "UCX_Crown.001": [
+    "Block_C",
+    [
+     7.5,
+     -1.575,
+     3.128
+    ],
+    [
+     0.2,
+     1.819,
+     0.544
+    ]
+   ],
+   "UCX_Bars.001": [
+    "Block_C",
+    [
+     7.5,
+     -1.575,
+     1.837
+    ],
+    [
+     0.09,
+     1.82,
+     2.08
+    ]
+   ],
+   "UCX_Door_207": [
+    "Door207_Hinge",
+    [
+     0.0,
+     -0.098,
+     1.17
+    ],
+    [
+     1.52,
+     0.095,
+     2.295
+    ]
+   ],
+   "UCX_electric_kettle": [
+    "electric_kettle",
+    [
+     0.99,
+     6.297,
+     0.9555
+    ],
+    [
+     0.279,
+     0.195,
+     0.241
+    ]
+   ],
+   "UCX_bluetooth_speaker": [
+    "bluetooth_speaker",
+    [
+     -0.485,
+     6.169,
+     0.8765
+    ],
+    [
+     0.212,
+     0.083,
+     0.083
+    ]
+   ],
+   "UCX_pizza_box": [
+    "pizza_box",
+    [
+     2.34,
+     2.29,
+     0.031
+    ],
+    [
+     0.337,
+     0.337,
+     0.052
+    ]
+   ],
+   "UCX_energy_drink": [
+    "energy_drink",
+    [
+     1.663,
+     2.169,
+     0.0785
+    ],
+    [
+     0.069,
+     0.069,
+     0.151
+    ]
+   ],
+   "UCX_charging_wires": [
+    "charging_wires",
+    [
+     -0.52,
+     6.54,
+     0.868
+    ],
+    [
+     0.178,
+     0.152,
+     0.064
+    ]
+   ],
+   "UCX_cigarette_packet": [
+    "cigarette_packet",
+    [
+     -0.21,
+     6.106,
+     0.89
+    ],
+    [
+     0.059,
+     0.025,
+     0.106
+    ]
+   ],
+   "UCX_amber_bottle": [
+    "amber_bottle",
+    [
+     1.049,
+     6.685,
+     0.9475
+    ],
+    [
+     0.103,
+     0.054,
+     0.225
+    ]
+   ],
+   "UCX_tablet_pouch": [
+    "tablet_pouch",
+    [
+     0.169,
+     6.204,
+     0.8485
+    ],
+    [
+     0.102,
+     0.129,
+     0.019
+    ]
+   ],
+   "Room 207": [
+    null,
+    [
+     -0.191,
+     0.268,
+     1.37
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Passage": [
+    null,
+    [
+     -6.97,
+     -2.241,
+     1.357
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Overhead": [
+    null,
+    [
+     0.0,
+     -2.8,
+     24.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Cutaway": [
+    null,
+    [
+     6.04,
+     -15.4,
+     23.19
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Hosteler portrait": [
+    null,
+    [
+     40.072,
+     -1.724,
+     1.655
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Saboteur portrait": [
+    null,
+    [
+     45.072,
+     -1.724,
+     1.655
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Warden portrait": [
+    null,
+    [
+     50.072,
+     -1.724,
+     1.655
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Inspection": [
+    null,
+    [
+     0.411,
+     2.692,
+     1.366
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Opposite_hostel": [
+    null,
+    [
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ],
+   "Suspended dust": [
+    null,
+    [
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ]
+  },
+  "workingCopyReparented": [
+   "Brace.001",
+   "Square leg.002",
+   "Square leg.003",
+   "UCX_Leg.002",
+   "UCX_Leg.003"
+  ]
+ }
+}
