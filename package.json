@@ -16,9 +16,11 @@
     "assets": "node blender/scripts/prepare.mjs",
     "test:rooms": "node --import tsx tests/reconnect.ts",
     "test:catch-room": "CATCH=1 node --import tsx tests/multiplayer.mjs",
+    "test:escape": "node --import tsx tests/escape.mjs",
     "test:capture": "node --import tsx tests/capture.mjs",
     "test:browser": "node tests/browser.mjs",
     "test:play": "node tests/play.mjs",
+    "test:mobile": "node tests/mobile.mjs",
     "test:multiplayer": "node tests/multiplayer.mjs"
   },
   "dependencies": {

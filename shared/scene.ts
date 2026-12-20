@@ -1,5 +1,17 @@
 import bounds from './bounds.json'
-import { advance, clamp, distance, eye, look, type Point, type Player, type Role, type State } from './game'
+import {
+  advance,
+  canSteal,
+  staggered,
+  clamp,
+  distance,
+  eye,
+  look,
+  type Point,
+  type Player,
+  type Role,
+  type State,
+} from './game'
 export type Box = {
   name: string
   x: number
@@ -26,9 +38,10 @@ export const items = definitions.map(([node, label, mass, friction, bounce, soun
 })
 export const spawns = [
   [0.87, -0.94, 0.15],
-  [-4.77, 4.4, Math.PI],
-  [1.89, 4.4, Math.PI],
-  [-1.89, 4.4, Math.PI],
+  // Start in the aisle, outside both the bed and the door's swept arc.
+  [-4.47, 4.56, Math.PI],
+  [2.19, 4.56, Math.PI],
+  [-2.19, 4.56, Math.PI],
   [1.4, -4.48, 0.54],
   [-3.5, 1.55, -1.25],
 ]
@@ -216,7 +229,7 @@ export function visible(from: Point, to: Point, boxes: Box[], slack = 0.025) {
   return !boxes.some((b) => ray(from, dir, b) < limit)
 }
 export type Target = {
-  op: 'clean' | 'pick' | 'hide' | 'report' | 'exit' | 'door' | 'switch' | 'catch' | 'hint'
+  op: 'push' | 'clean' | 'pick' | 'hide' | 'report' | 'exit' | 'door' | 'switch' | 'catch' | 'hint'
   id: number
   label: string
   spot?: string
@@ -260,14 +273,26 @@ export function target(p: Player, state: State, role: Role): Target | undefined 
     const t = distance(origin, at)
     return t < max && distance(at, advance(origin, dir, t)) < r + 0.041 * t && visible(origin, at, boxes)
   }
-  if (p.caught || p.escaped) return
+  if (p.caught || p.escaped || staggered(p, state.time)) return
+  if (role === 'Hosteler' && canSteal(state)) {
+    const guard = state.players.find((other) => other.warden && other.online)
+    if (guard) {
+      const chest = { ...eye(guard), y: eye(guard).y - 0.23 }
+      if (aimed(chest, 0.68, 2.05) && visible(origin, eye(guard), boxes))
+        return { op: 'push', id: state.players.indexOf(guard), label: 'Push Warden · Take key' }
+    }
+  }
   if (role === 'Hosteler' && aimed(exitPoint, 0.84, 1.95)) {
-    if (state.unlocked || state.keyOwner === p.id)
-      return { op: 'exit', id: 0, label: state.unlocked ? 'Escape' : 'Unlock & escape' }
+    if (state.unlocked) return { op: 'hint', id: 0, label: 'Run through the exit' }
+    if (state.keyOwner === p.id) return { op: 'exit', id: 0, label: 'Unlock exit' }
     return {
       op: 'hint',
       id: 0,
-      label: state.keyOwner ? 'Wait for the key holder' : 'Hide all eight items first',
+      label: state.keyOwner
+        ? 'Wait for the key holder'
+        : canSteal(state)
+          ? 'Push the Warden for the key'
+          : 'Find all eight items first',
     }
   }
   if (role === 'Saboteur' || (role === 'Warden' && state.entry)) {
@@ -353,8 +378,18 @@ export function limitTravel(p: Player, players: Player[], dx: number, dz: number
     // player, or prevent someone from backing out after reconnecting.
     const approach = -(x * dx + z * dz) / distance
     const room = Math.max(0, distance - wardenClearance)
+    // Rapier returns float32 displacements. A tangent can pick up a tiny
+    // inward component in the second pass. Scaling by zero would cancel
+    // the entire sideways step even though the character is sliding away.
     if (approach <= room) continue
-    if (slide) {
+    // Project sub-0.5 mm errors back onto the tangent, well inside
+    // the controller's 9 mm contact offset. Never relax body clearance.
+    // At head-on contact, don't amplify sub-millimetre floor jitter into
+    // a sideways drift on each subsequent sprint frame.
+    if (slide && Math.abs(x * dz - z * dx) < distance * approach * 0.01) {
+      dx = (-x * room) / distance
+      dz = (-z * room) / distance
+    } else if (slide || approach - room < 0.0005) {
       dx += (x * (approach - room)) / distance
       dz += (z * (approach - room)) / distance
     } else {
@@ -381,12 +416,19 @@ export function predict(
       (b) =>
         b.y + b.h / 2 > 0.12 &&
         b.y - b.h / 2 < (p.crouch ? 1.18 : 1.78) &&
-        horizontalDistance(test, b) < 0.299,
+        horizontalDistance(test, b) < 0.299 &&
+        horizontalDistance(test, b) < horizontalDistance(p, b) - 1e-7,
     )
   test.x += move.x
-  if (!allowed()) test.x = p.x
   test.z += move.z
-  if (!allowed()) test.z = p.z
+  // A diagonal escape can be valid even if the first axis alone would
+  // press into a rotated leaf. Try the complete vector before sliding.
+  if (!allowed()) {
+    test.z = p.z
+    if (!allowed()) test.x = p.x
+    test.z += move.z
+    if (!allowed()) test.z = p.z
+  }
   const step = limitTravel(
     p,
     players,

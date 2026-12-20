@@ -1,5 +1,9 @@
 // Source links and edit notes are shipped next to the local recordings.
 const clips = [
+  'handling',
+  'carton',
+  'plastic',
+  'wrapper',
   'shoes',
   'boots',
   'creak',
@@ -27,7 +31,8 @@ export class Recordings {
   private lastStep = { shoes: -1, boots: -1 }
   private loops = new Map<Loop, { source: AudioBufferSourceNode; gain: GainNode }>()
   private nextMix = 0
-  private nextKeys = 0
+  private lastCloth = -1
+  private lastWrapper = -1
   private rainStart = 0
   private duckUntil = 0
   private breath = 0
@@ -79,12 +84,24 @@ export class Recordings {
     this.lastStep[clip] = index
     const level = heavy ? 0.69 : strength < 1 ? 0.063 : strength >= 4 ? 0.52 : 0.34
     const rate = (heavy ? 0.85 : strength >= 4 ? 1.075 : 0.975) + 0.073 * Math.random()
-    const played = this.play(clip, bus, level, rate, 0.4 * index + 0.022, 0.378)
-    if (heavy && this.ctx.currentTime > this.nextKeys) {
-      this.play('keys', bus, 0.095, 0.94 + 0.12 * Math.random())
-      this.nextKeys = this.ctx.currentTime + 1.4 + Math.random() * 1.1
-    }
-    return played
+    return this.play(clip, bus, level, rate, 0.4 * index + 0.022, 0.378)
+  }
+
+  handle(bus: AudioNode, hiding: boolean) {
+    this.lastCloth = (this.lastCloth + 1 + Math.floor(Math.random() * 5)) % 6
+    this.play(
+      'handling',
+      bus,
+      hiding ? 0.23 : 0.18,
+      (hiding ? 0.8 : 0.99) + Math.random() * 0.1,
+      this.lastCloth * 0.5,
+      0.5,
+    )
+  }
+
+  crinkle(bus: AudioNode, level: number) {
+    this.lastWrapper = (this.lastWrapper + 1 + Math.floor(Math.random() * 3)) % 4
+    this.play('wrapper', bus, level, 0.83 + Math.random() * 0.13, this.lastWrapper * 0.4, 0.4)
   }
 
   private loop(name: Loop, bus: AudioNode, level: number) {
@@ -97,7 +114,19 @@ export class Recordings {
       source.loop = true
       const gain = this.ctx.createGain()
       gain.gain.value = 0
-      source.connect(gain).connect(bus)
+      // The bowed harmonics can resemble a UI chime over the rain.
+      // Keep the low strings, leaving the upper band for directional cues.
+      let signal: AudioNode = source
+      if (name !== 'rain') {
+        for (let i = 0; i < (name === 'pursuit' ? 2 : 1); i++) {
+          const filter = this.ctx.createBiquadFilter()
+          filter.type = 'lowpass'
+          filter.frequency.value = name === 'pursuit' ? 520 : 880
+          filter.Q.value = -3
+          signal = signal.connect(filter)
+        }
+      }
+      signal.connect(gain).connect(bus)
       if (name === 'rain') this.rainStart = this.ctx.currentTime
       source.start()
       channel = { source, gain }
@@ -116,8 +145,8 @@ export class Recordings {
     this.loop('rain', ambient, 0.113 + nearWindow * 0.098)
     // Both stems run through quiet sections. No restart when the Warden crosses a threshold.
     const space = this.ctx.currentTime < this.duckUntil ? 0.46 : 1
-    this.loop('corridor', score, space * (0.126 + pressure * 0.062 - danger * 0.04))
-    this.loop('pursuit', score, space * Math.max(pressure * 0.082, danger * 0.218))
+    this.loop('corridor', score, space * (0.095 + pressure * 0.052 - danger * 0.04))
+    this.loop('pursuit', score, space * Math.max(pressure * 0.082, danger * 0.162))
   }
 
   private pausedAt = 0
@@ -139,6 +168,6 @@ export class Recordings {
       source.stop(now + 0.31)
     }
     this.loops.clear()
-    this.nextKeys = this.nextMix = this.duckUntil = 0
+    this.nextMix = this.duckUntil = 0
   }
 }

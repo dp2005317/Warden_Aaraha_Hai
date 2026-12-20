@@ -1,0 +1,447 @@
+.touch,
+.hud:has(+ .touch) {
+  --left: max(3vw, env(safe-area-inset-left) + 8px);
+  --right: max(3vw, env(safe-area-inset-right) + 8px);
+  --top: max(3dvh, env(safe-area-inset-top) + 6px);
+  --base: max(5dvh, env(safe-area-inset-bottom) + 8px);
+  --tap: clamp(48px, 14vmin, 72px);
+}
+.touch,
+.swipe {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.touch button,
+.closeObjectives {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
+  background: linear-gradient(#11171cb8, #03050688);
+  border: 1px solid #ffffff66;
+  color: white;
+  text-shadow: 0 1px 3px black;
+  box-shadow:
+    0 2px 9px #0004,
+    inset 0 1px #ffffff14;
+  font: 600 clamp(10px, 2.5vmin, 12px)/1.1 var(--type);
+  letter-spacing: 0.015em;
+  text-transform: none;
+  padding: 0;
+}
+.touch svg {
+  height: 43%;
+  width: auto;
+  pointer-events: none;
+}
+.touch button:active,
+.touch button[aria-pressed='true'],
+.touch .ready {
+  background: #f6f8faef;
+  color: #090e12;
+  border-color: white;
+  text-shadow: none;
+}
+.touch button:active {
+  transform: scale(0.93);
+}
+.touchView,
+.touchTools {
+  display: flex;
+  position: absolute;
+  top: var(--top);
+  gap: 6px;
+}
+.touchView {
+  right: calc(50% + 10vw);
+}
+.touchTools {
+  left: calc(50% + 10vw);
+}
+.touchTools button,
+.touchView button {
+  height: 44px;
+  border-radius: 50%;
+}
+.touchView button:first-child {
+  width: auto;
+  gap: 6px;
+  border-radius: 24px;
+  padding: 0 11px;
+}
+.touchView svg,
+.touchTools svg {
+  height: 21px;
+}
+.touchActions {
+  position: absolute;
+  right: var(--right);
+  bottom: var(--base);
+  font-size: var(--tap);
+}
+.touchActions button {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: var(--tap);
+  height: var(--tap);
+  border-radius: 50%;
+  flex-direction: column;
+  gap: 2px;
+}
+.touchActions .touchUse {
+  width: calc(1.42 * var(--tap));
+  height: calc(1.42 * var(--tap));
+  bottom: calc(0.4 * var(--tap));
+  border: 1.5px solid #fffc;
+  font-size: clamp(12px, 3vmin, 15px);
+}
+.touchActions .touchLight {
+  right: 0.13em;
+  bottom: calc(2.04 * var(--tap));
+}
+.touchActions .touchCrouch {
+  right: calc(1.58 * var(--tap));
+}
+.touchActions .touchSprint {
+  right: calc(1.52 * var(--tap));
+  bottom: calc(1.3 * var(--tap));
+}
+.touchActions .touchInspect {
+  right: calc(2.72 * var(--tap));
+  bottom: calc(1.23 * var(--tap));
+}
+.touchActions .touchDrop {
+  right: calc(2.78 * var(--tap));
+}
+.touch .endurance {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+}
+.stick {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  left: var(--left);
+  bottom: calc(var(--base) + 24px);
+  width: calc(2.18 * var(--tap));
+  aspect-ratio: 1;
+  border: 1px solid #ffffff7a;
+  border-radius: 50%;
+  background: radial-gradient(#13191c99 0 37%, #090d103d 38% 63%, #e2ecf426 64%);
+  box-shadow: inset 0 0 28px #0004;
+}
+.stick svg {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  opacity: 0.65;
+}
+.stick div {
+  width: 41%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #ffffff50;
+  border: 1px solid #fffd;
+  box-shadow: 0 2px 8px #0008;
+  pointer-events: none;
+}
+.stick:active div {
+  background: #ffffffa1;
+}
+.touchItem {
+  position: absolute;
+  bottom: var(--base);
+  left: 50%;
+  transform: translateX(-50%);
+  width: 24vw;
+  font-size: 13px;
+  font-weight: 620;
+  text-align: center;
+}
+@media (max-aspect-ratio: 13/10) {
+  .touchItem {
+    bottom: auto;
+    top: calc(var(--top) + 40px);
+    width: 40vw;
+    font-size: 12px;
+  }
+}
+.hud:has(+ .touch) .entry,
+.hud:has(+ .touch) .role {
+  max-width: 22vw;
+  top: var(--top);
+}
+.hud:has(+ .touch) .role {
+  left: var(--left);
+}
+.hud:has(+ .touch) .entry {
+  right: var(--right);
+}
+.hud:has(+ .touch) .timer {
+  top: calc(var(--top) + 8px);
+}
+.hud:has(+ .touch) .meter {
+  left: var(--left);
+  bottom: max(5px, env(safe-area-inset-bottom));
+  transform: none;
+}
+.hud:has(+ .touch) .wave {
+  height: 18px;
+  gap: 1px;
+}
+.hud:has(+ .touch) .wave i {
+  max-height: 17px;
+}
+.hud:has(+ .touch) .radio {
+  top: calc(var(--top) + 52px);
+}
+.hud:has(+ .touch) .prompt {
+  max-width: 42vw;
+  top: 57%;
+}
+.hud:has(+ .touch) .prompt span {
+  padding: 0.52em 1.1em;
+}
+.hud:has(+ .touch) .practiceTip {
+  text-wrap: balance;
+  transform: none;
+}
+.touchObjectives {
+  touch-action: pan-y;
+}
+.closeObjectives {
+  position: absolute;
+  right: 0;
+  top: 1rem;
+  padding: 0 1.3em;
+  border-radius: 24px;
+  font-size: 13px;
+}
+.page.reveal.touchObjectives section {
+  padding-top: 4.5rem;
+}
+@media (max-width: 760px), (max-aspect-ratio: 13/10) {
+  .touchView {
+    left: var(--left);
+    right: auto;
+  }
+  .touchTools {
+    right: var(--right);
+    left: auto;
+  }
+  .touchView,
+  .touchTools {
+    top: calc(var(--top) + 69px);
+  }
+  .hud:has(+ .touch) .entry,
+  .hud:has(+ .touch) .role {
+    max-width: 33vw;
+  }
+  .hud:has(+ .touch) .timer {
+    top: var(--top);
+  }
+  .hud:has(+ .touch) .radio {
+    max-width: 40vw;
+    top: calc(var(--top) + 47px);
+    font-size: 12px;
+    padding: 0.3em;
+  }
+}
+@media (max-aspect-ratio: 13/10) {
+  .touch,
+  .hud:has(+ .touch) {
+    --tap: clamp(46px, 13vw, 72px);
+    --base: max(9dvh, env(safe-area-inset-bottom) + 36px);
+  }
+  .hud:has(+ .touch) .prompt {
+    max-width: 88vw;
+    top: 35%;
+    font-size: clamp(14px, 3.6vw, 18px);
+  }
+  .hud:has(+ .touch) .meter {
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: max(2dvh, env(safe-area-inset-bottom));
+  }
+  .stick {
+    bottom: var(--base);
+  }
+}
+@media (max-width: 355px) {
+  .touch,
+  .hud:has(+ .touch) {
+    --tap: 44px;
+  }
+  .touchActions .touchInspect {
+    bottom: calc(2.58 * var(--tap));
+    right: calc(1.52 * var(--tap));
+  }
+  .touchActions .touchDrop {
+    bottom: calc(3.18 * var(--tap));
+    right: 0;
+  }
+}
+@media (max-height: 420px) and (orientation: landscape) {
+  .hud:has(+ .touch) .prompt {
+    top: 34%;
+    max-width: 50vw;
+    font-size: 14px;
+  }
+  .hud:has(+ .touch) .radio {
+    top: calc(var(--top) + 44px);
+  }
+  .hud:has(+ .touch) .timer::after,
+  .hud:has(+ .touch) .timer::before {
+    display: none;
+  }
+  .touch,
+  .hud:has(+ .touch) {
+    --tap: clamp(44px, 13.7vmin, 57px);
+  }
+}
+@media (pointer: coarse) {
+  body {
+    overscroll-behavior: none;
+    -webkit-user-select: none;
+  }
+  .page section {
+    margin-left: max(7vw, env(safe-area-inset-left) + 12px);
+    padding-bottom: max(5dvh, env(safe-area-inset-bottom) + 12px);
+  }
+  .page .line,
+  .page .settings label,
+  .page .tabs button,
+  .page .ghost,
+  .page .primary,
+  .page .preset button {
+    min-height: 44px;
+  }
+  .page .line {
+    font-size: max(14px, 0.9rem);
+  }
+  .page .settingsList {
+    overscroll-behavior: contain;
+  }
+  .cinema,
+  .capture-film button {
+    right: max(4%, env(safe-area-inset-right));
+    bottom: max(4%, env(safe-area-inset-bottom));
+  }
+}
+@media (pointer: coarse) and (max-height: 540px) and (orientation: landscape) {
+  .page section {
+    padding-top: 12px;
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+  .page h1 {
+    font-size: clamp(24px, 7dvh, 36px);
+    margin: 0.35em 0;
+  }
+  .page .caption {
+    margin: 0.6em 0;
+  }
+  .page p {
+    margin: 0.5em 0;
+  }
+  .page .settingsList {
+    max-height: calc(100dvh - 218px);
+    min-height: 92px;
+  }
+  .page .tabs {
+    margin-bottom: 4px;
+  }
+  .page .settings .mt-5 {
+    margin-top: 8px;
+  }
+}
+/* Keep the original painted Warden and give menu actions full touch targets. */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 540px) {
+  .title {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #060504;
+  }
+  .title .plate {
+    width: 100%;
+    mask-image: linear-gradient(90deg, transparent 45%, #000 56%);
+  }
+  .title .mobileLogo {
+    display: block;
+    position: absolute;
+    left: max(4%, env(safe-area-inset-left));
+    top: 2dvh;
+    width: min(37vw, 66dvh);
+    height: 34dvh;
+    background: url('/art/menu.png') 5% 3%/220% auto;
+    mask-image: radial-gradient(ellipse 69% 69% at 50% 50%, #000 56%, transparent 98%);
+  }
+  .title nav {
+    position: absolute;
+    left: max(5%, env(safe-area-inset-left));
+    right: auto;
+    width: 47%;
+    top: 40%;
+    bottom: max(5%, env(safe-area-inset-bottom));
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: repeat(3, 1fr);
+    grid-auto-flow: column;
+    gap: 4px;
+  }
+  .title nav button {
+    position: static;
+    transform: none;
+    width: 100%;
+    padding-left: 7%;
+    height: 100%;
+    min-height: 42px;
+    font-size: clamp(15px, 2.6vw, 24px);
+    letter-spacing: 0.075em;
+  }
+  .title nav button.active:before {
+    display: none;
+  }
+  .title nav button.active {
+    background: linear-gradient(90deg, #940e0aa8, transparent);
+  }
+  .title nav button span {
+    display: inline;
+  }
+}
+@media (pointer: coarse) {
+  .back kbd,
+  .cinema kbd {
+    display: none;
+  }
+  .page .back {
+    min-height: 44px;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .page.reveal.touchObjectives section {
+    padding-top: 14px;
+    width: min(80vw, 600px);
+  }
+  .touchObjectives .closeObjectives {
+    top: 9px;
+  }
+  .page.touchObjectives p {
+    font-size: 13px;
+  }
+  .touchObjectives .checklist {
+    gap: 8px;
+    font-size: 13px;
+  }
+  .touchObjectives .checklist small {
+    font-size: 10px;
+  }
+}

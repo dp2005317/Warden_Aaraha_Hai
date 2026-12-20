@@ -101,6 +101,21 @@
   line-height: 1;
   letter-spacing: 0.045em;
 }
+.stamina {
+  position: absolute;
+  top: calc(100% + 8px);
+  width: 100%;
+  height: 3px;
+  background: #ffffff3b;
+  box-shadow: 0 1px 4px #0008;
+}
+.stamina i {
+  display: block;
+  height: 100%;
+  background: white;
+  transform-origin: left;
+  transition: transform 90ms linear;
+}
 .timer::before,
 .timer::after {
   content: '';
@@ -230,20 +245,6 @@
   letter-spacing: 0.02em;
   text-transform: none;
   margin-bottom: 0.65em;
-}
-.touchKeys button,
-.stick {
-  font: 580 clamp(11px, 1.4vw, 15px) var(--type);
-  color: white;
-  letter-spacing: 0.035em;
-  border-color: #ffffff63;
-  background: #05060794;
-}
-.hud:has(+ .touch) .held {
-  display: none;
-}
-.hud:has(+ .touch) .meter {
-  bottom: 2vh;
 }
 .reveal .eyebrow,
 .pause .eyebrow,
@@ -447,13 +448,6 @@
   .wave {
     height: 22px;
   }
-  .touchKeys {
-    bottom: 6%;
-  }
-  .hud:has(+ .touch) .prompt {
-    top: 32%;
-    max-width: 70vw;
-  }
   .prompt .practiceTip {
     transform: none;
   }
@@ -484,5 +478,107 @@
 @media (prefers-reduced-motion: reduce) {
   .game-over > div {
     animation: none;
+  }
+}
+.clockBonus {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 13px);
+  font-size: 0.52em;
+  text-shadow: 0 1px 6px #000;
+  color: #d0ffe3;
+  transform: translateX(-50%);
+  animation: earned 1.8s ease-out both;
+}
+@keyframes earned {
+  0% {
+    opacity: 0;
+    translate: 0 6px;
+  }
+  12%,
+  72% {
+    opacity: 1;
+    translate: 0;
+  }
+  100% {
+    opacity: 0;
+    translate: 0 -5px;
+  }
+}
+@media (max-aspect-ratio: 13/10) {
+  .timer:has(.clockBonus) ~ .touchItem {
+    visibility: hidden;
+  }
+}
+.escape-film video {
+  object-fit: contain;
+}
+.game-over.verdictCard {
+  --signal: #ff765b;
+  background-position: 50% 32%;
+  align-items: end;
+  padding-bottom: 11dvh;
+}
+.game-over.verdictCard.safe {
+  --signal: #a8edfc;
+  background-position: center 43%;
+}
+.game-over.verdictCard.assist {
+  --signal: #ffc386;
+}
+.game-over.verdictCard::before {
+  background:
+    radial-gradient(ellipse at 50% 28%, transparent, #01030977 75%),
+    linear-gradient(#02061045, #02030925 23%, #05070cde 70%, #020305 100%);
+}
+.game-over.verdictCard p {
+  color: var(--signal);
+  letter-spacing: 0.29em;
+  font-weight: 650;
+}
+.game-over.verdictCard h1 {
+  font-size: min(8vw, 13dvh);
+  font-weight: 725;
+  text-transform: uppercase;
+  letter-spacing: 0.076em;
+  margin: 0.18em 0 0.24em 0.076em;
+}
+.verdictDetail {
+  font-size: clamp(14px, 1.55vw, 25px);
+  font-weight: 510;
+  text-shadow: 0 2px 6px #000;
+}
+.alsoWon {
+  color: #ffcf9d;
+  margin-top: 0.45em;
+  font-size: clamp(13px, 1.2vw, 22px);
+  font-weight: 620;
+}
+.game-over .round-totals {
+  margin-top: 3.4dvh;
+  opacity: 0.84;
+}
+@media (max-aspect-ratio: 1/1) {
+  .game-over.verdictCard {
+    padding: 0 5vw 15dvh;
+  }
+  .game-over.verdictCard h1 {
+    font-size: 9vw;
+    line-height: 1.12;
+    margin-block: 0.48em;
+  }
+  .game-over .round-totals span {
+    padding-inline: 2vw;
+  }
+  .game-over.caught > div {
+    margin-top: 21dvh;
+  }
+}
+@media (max-height: 470px) and (orientation: landscape) {
+  .game-over.caught > div {
+    margin-top: 20dvh;
+  }
+  .game-over.caught h1 {
+    font-size: 12dvh;
   }
 }

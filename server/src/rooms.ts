@@ -22,6 +22,7 @@ type Room = {
   match?: Match
   modified: number
   practice?: Difficulty
+  difficulty: Difficulty
   capacity: number
   thirdPerson: boolean
   steps: number
@@ -58,6 +59,7 @@ export async function register(io: Server) {
       host: r.host,
       link: r.link,
       practice: !!r.practice,
+      difficulty: r.difficulty,
       capacity: r.capacity,
       thirdPerson: r.thirdPerson,
       players: r.players.map(({ id, name, ready, socket }) => ({ id, name, ready, online: !!socket })),
@@ -104,6 +106,7 @@ export async function register(io: Server) {
       },
       r.practice,
       (id, report) => r.players.find((p) => p.id === id)?.socket?.emit('report', report),
+      r.difficulty,
     )
     for (const p of r.players)
       p.socket?.emit('role', {
@@ -192,6 +195,7 @@ export async function register(io: Server) {
           players: [],
           modified: Date.now(),
           practice,
+          difficulty: practice ?? (difficulties.includes(data.difficulty) ? data.difficulty : 'Hard'),
           capacity: data.six === true ? RULES.maxPlayers : RULES.minPlayers,
           thirdPerson: !!practice || data.thirdPerson === true,
           steps: 0,

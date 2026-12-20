@@ -1,5 +1,6 @@
 import {
   clamp,
+  canSteal,
   difficulties,
   distance,
   eye,
@@ -10,7 +11,9 @@ import {
   type Point,
   type State,
 } from '../../shared/game'
-import { solids, visible, horizontalDistance, wing, locationOf } from '../../shared/scene'
+import { solids, visible, wing, locationOf } from '../../shared/scene'
+
+import { waypoint } from './navigation'
 
 type Mode =
   | 'Patrol'
@@ -49,6 +52,11 @@ export class Brain {
   inspectUntil = 0
   private next = 0
   private giveWay = 0
+  private aside?: Point
+  private asideUntil = 0
+  private resumePursuit = 0
+  private lastProgress = 0
+  private anchor?: Point
   // Once a student takes the handle the AI cannot reclaim it before inspection.
   releaseDoor(warden: Player) {
     this.giveWay = warden.x < 0 ? -1 : 1
@@ -92,26 +100,42 @@ export class Brain {
       this.mode = mode
       goal = { x, y, z }
     }
-    const clue = this.memory ?? this.heard
+    const showdown = canSteal(s)
+    const evidence = !!(
+      s.entry &&
+      other &&
+      (s.keyOwner || s.unlocked || s.items.some((i) => i.owner === other.id))
+    )
+    const gap = other ? Math.hypot(p.x - other.x, p.z - other.z) : Infinity
     const inWing = wing.findIndex((r) => locationOf(p) === 'Room ' + r.number)
+    // Don't pin an empty-handed student against a bed or across a threshold.
+    // Commit to a side for a moment to avoid oscillating as the player passes.
+    if (evidence || showdown) this.aside = undefined
+    else if (other && seen && gap < 1.1 && (!this.aside || s.time >= this.asideUntil)) {
+      const side = p.x < other.x ? -1 : 1
+      this.aside =
+        !s.entry || (p.z >= 0.1 && p.z < 3.04)
+          ? { x: clamp(p.x + side * 1.7, -6.4, 6.4), y: 1.3, z: p.z < 1.5 ? 2.05 : 0.96 }
+          : inWing >= 0
+            ? {
+                x: wing[inWing].x - wing[inWing].side * 0.42,
+                y: 1.3,
+                z: p.z < other.z && p.z > 4.6 ? 4.4 : 6.8,
+              }
+            : { x: clamp(p.x + side * 1.3, -2, 2), y: 1.3, z: p.z > -3.3 ? -3.5 : -1.95 }
+      this.asideUntil = s.time + 1700
+      this.resumePursuit = s.time + 4900
+      this.heard = undefined
+    }
+    const resting = !evidence && !showdown && s.time < this.resumePursuit
+    const clue = showdown && other ? eye(other) : resting ? this.heard : (this.memory ?? this.heard)
     const atWing = clue ? wing.findIndex((r) => locationOf(clue) === 'Room ' + r.number) : -1
-    if (!s.entry) {
-      const near = Math.hypot(p.x - 0.44, p.z - 0.63) < 0.5
-      if (this.giveWay) {
-        // Back out diagonally while watching the opening. Keep the centre clear
-        // even if the player closes the door again or makes more noise.
-        const dx = this.giveWay * 1.55 - p.x,
-          dz = 1.5 - p.z
-        const yaw = Math.atan2(p.x - (other?.x ?? 0), p.z - (other?.z ?? -1))
-        cmd.yaw += clamp(Math.atan2(Math.sin(yaw - p.yaw), Math.cos(yaw - p.yaw)), -0.38, 0.38)
-        const speed = 0.86 / Math.max(0.42, Math.hypot(dx, dz))
-        this.mode = 'Give way'
-        cmd.right = (Math.cos(cmd.yaw) * dx - Math.sin(cmd.yaw) * dz) * speed
-        cmd.forward = (-Math.sin(cmd.yaw) * dx - Math.cos(cmd.yaw) * dz) * speed
-        cmd.pitch = -0.08
-        return cmd
-      }
-      if (this.heard || s.ends - s.time < 57000) {
+    const near = Math.hypot(p.x - 0.44, p.z - 0.63) < 0.5
+    if (this.aside && s.time < this.asideUntil) set('Give way', this.aside.x, this.aside.z)
+    else if (!s.entry && this.giveWay) {
+      set('Give way', this.giveWay * 1.55, 1.5)
+    } else if (!s.entry) {
+      if (this.heard || s.inspectionAt - s.time < 12000) {
         if (near) {
           if (!this.peekUntil) this.peekUntil = s.time + 3600
           if (goals[0] < 0.4) goals[0] = s.time < this.peekUntil ? 0.135 : 0
@@ -122,45 +146,36 @@ export class Brain {
         set('Patrol', x, z)
         if (distance(p, { x, y: 0, z }) < 0.48) this.index++
       }
-    } else if (
-      seen &&
-      this.memory &&
-      distance(p, other) < 1.5 &&
-      (s.keyOwner || s.unlocked || s.items.some((i) => i.owner === other.id))
-    ) {
+    } else if (seen && this.memory && !showdown && gap < 1.5 && evidence) {
       set('Catch', this.memory.x, this.memory.z, this.memory.y)
+    } else if (showdown && seen && other && gap < 1.22) {
+      // Stay within shove range without walking into the player.
+      set('Inspect', other.x, other.z, eye(other).y - 0.24)
     } else if (inWing >= 0 && atWing !== inWing) {
       const x = wing[inWing].x
-      if (p.z < 4.8) goals[inWing + 5] = 1
-      if (Math.abs(p.x - x) > 0.22) set('Approach door', x, Math.max(p.z, 4.45))
-      else set('Search', x, 1.5)
+      if (Math.hypot(p.x - x, p.z - 3) < 2.15) goals[inWing + 5] = 1
+      // Back clear of the swept arc before opening. The bed extends
+      // across the doorway centreline, so wait in the aisle beside it.
+      if (p.x > x + 0.56 && p.z < 4.45) set('Approach door', p.x, 4.63)
+      else if (s.doors[inWing + 5] < 0.96) set('Approach door', x - wing[inWing].side * 0.36, 4.65)
+      else set('Search', x - 0.06, 1.65)
     } else if (clue && clue.z > 0.1) {
-      if (p.z < 0.15) {
-        if (p.z > -1.9) goals[0] = 1
-        if (Math.abs(p.x) > 0.24) set('Approach door', 0.08, -1.8)
+      if (p.z < 0.1) {
+        if (Math.hypot(p.x, p.z) < 2.4) goals[0] = 1
+        if (s.doors[0] < 0.96) set('Approach door', 0.08, -2)
         else set('Investigate', 0.08, 1.5)
-      } else if (atWing >= 0) {
+      } else if (atWing >= 0 && inWing !== atWing) {
         const x = wing[atWing].x
         if (Math.hypot(p.x - x, p.z - 3) < 1.95) goals[atWing + 5] = 1
-        if (p.z < 3 && Math.abs(p.x - x) > 0.22) set('Approach door', x, 1.6)
-        else set('Chase', x, Math.max(4, clamp(clue.z, 3.9, 7.45)), clue.y)
+        if (s.doors[atWing + 5] < 0.96) set('Approach door', x - 0.06, 2.24)
+        else set('Chase', x - 0.06, 4.25, clue.y)
       } else set('Chase', clue.x, clue.z, clue.y)
     } else if (p.z > -0.8) {
       if (Math.hypot(p.x, p.z) < 1.65) goals[0] = 1
-      if (Math.abs(p.x) > 0.38 && p.z > 0.1) set('Approach door', 0.14, 0.81)
-      else set('Enter room', 0.16, -1.72)
-    } else if (this.memory) {
-      const near = distance(p, { ...this.memory, y: 0 }) < 1.45
-      set(
-        near && seen
-          ? s.keyOwner || s.unlocked || s.items.some((i) => i.state === 'HELD')
-            ? 'Catch'
-            : 'Inspect'
-          : 'Chase',
-        this.memory.x,
-        this.memory.z,
-        this.memory.y,
-      )
+      if (s.doors[0] < 0.96) set('Approach door', 0.12, p.z < 0.1 ? -2 : 0.74)
+      else set('Enter room', 0.12, -1.72)
+    } else if (this.memory && !resting) {
+      set('Chase', this.memory.x, this.memory.z, this.memory.y)
     } else if (this.heard) {
       set('Inspect', clamp(this.heard.x, -2.18, 2.18), clamp(this.heard.z, -4.68, -0.95))
       if (Math.hypot(goal.x - p.x, goal.z - p.z) < 0.75) this.heard = undefined
@@ -180,39 +195,24 @@ export class Brain {
         } else this.index++
       }
     }
-    let x = goal.x - p.x,
-      z = goal.z - p.z
-    // Route around occupied furniture corners when the direct walking segment is blocked.
-    const clear = (a: Point, b: Point) => {
-      const n = Math.ceil(Math.hypot(a.x - b.x, a.z - b.z) / 0.18)
-      for (let j = 1; j <= n; j++)
-        if (
-          boxes.some(
-            (k) =>
-              k.y + k.h / 2 > 0.11 &&
-              k.y - k.h / 2 < 1.78 &&
-              horizontalDistance(
-                { x: a.x + ((b.x - a.x) * j) / n, y: 0, z: a.z + ((b.z - a.z) * j) / n },
-                k,
-              ) < 0.307,
-          )
-        )
-          return false
-      return true
-    }
-    if (!cmd.crouch && p.z < -0.85 && this.mode !== 'Catch' && !clear(p, goal)) {
-      const via = search
-        .map(([x, z]) => ({ x, z, y: 0 }))
-        .filter((a) => clear(p, a) && clear(a, goal))
-        .sort((a, b) => distance(a, p) + distance(a, goal) - distance(b, p) - distance(b, goal))[0]
-      if (via) {
-        x = via.x - p.x
-        z = via.z - p.z
-      }
-    }
-    const angle = Math.atan2(-x, -z) - p.yaw
+    const yielding = this.mode === 'Give way'
+    const walking = !cmd.crouch && !['Listen', 'Peek', 'Catch', 'Inspect'].includes(this.mode)
+    const via = walking && s.entry ? waypoint(p, goal, boxes, resting ? other : undefined) : goal
+    const x = via.x - p.x,
+      z = via.z - p.z
+    const focus = yielding && other ? other : via
+    const angle = Math.atan2(p.x - focus.x, p.z - focus.z) - p.yaw
     const turn = Math.atan2(Math.sin(angle), Math.cos(angle))
     cmd.yaw += clamp(turn, -0.4, 0.4)
+    // An unreachable search point (for example behind an open locker)
+    // must not consume the entire round.
+    if (!walking || !this.anchor || Math.hypot(p.x - this.anchor.x, p.z - this.anchor.z) > 0.28) {
+      this.anchor = { x: p.x, z: p.z, y: 0 }
+      this.lastProgress = s.time
+    } else if (s.time - this.lastProgress > 1600 && this.mode === 'Search') {
+      this.index++
+      this.lastProgress = s.time
+    }
     if (this.mode === 'Peek') {
       if (p.action !== 'Peek_through_door') p.actionAt = s.time
       p.action = 'Peek_through_door'
@@ -222,19 +222,26 @@ export class Brain {
       p.targetId = undefined
     }
     cmd.pitch = clamp(Math.atan2(goal.y - 1.62, Math.hypot(x, z)), -0.85, 0.7)
+    const range = Math.hypot(x, z)
+    if (yielding) cmd.pitch = -0.08
     if (
       !cmd.crouch &&
-      Math.abs(turn) < 0.9 &&
       !['Listen', 'Peek', 'Catch'].includes(this.mode) &&
-      Math.hypot(x, z) > (this.mode === 'Inspect' ? 1.03 : 0.28)
+      range > (this.mode === 'Inspect' ? 1.23 : 0.1) &&
+      !(showdown && seen && gap < 1.22)
     ) {
-      cmd.forward =
+      const speed =
         this.mode === 'Patrol'
           ? 0.48
           : this.mode === 'Chase'
             ? 0.82 + this.level * 0.06
             : 0.58 + 0.105 * this.level
-      cmd.sprint = this.level >= 2 && this.mode === 'Chase'
+      cmd.sprint = this.level >= 2 && this.mode === 'Chase' && range > 1.4
+      // Walk along the planned segment while turning. Forward-only steering
+      // pushed the shoulder into the hinge before the turn was complete.
+      const scale = speed / Math.max(0.42, range)
+      cmd.right = (Math.cos(cmd.yaw) * x - Math.sin(cmd.yaw) * z) * scale
+      cmd.forward = (-Math.sin(cmd.yaw) * x - Math.cos(cmd.yaw) * z) * scale
     }
     return cmd
   }

@@ -10,7 +10,6 @@ let ctx: AudioContext,
   fx: GainNode,
   bed: GainNode,
   score: GainNode,
-  hiss: AudioBuffer,
   reverb: ConvolverNode
 let listener: Point | undefined,
   doors = [0, 0, 0, 0, 0],
@@ -61,82 +60,23 @@ export function unlock() {
   bed = channel()
   score = channel()
   mix()
-  hiss = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate)
-  const data = hiss.getChannelData(0)
-  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
   reverb = ctx.createConvolver()
-  const ir = ctx.createBuffer(2, ctx.sampleRate * 0.83, ctx.sampleRate)
+  const ir = ctx.createBuffer(2, ctx.sampleRate * 0.7, ctx.sampleRate)
   for (let n = 0; n < 2; n++) {
     const a = ir.getChannelData(n)
     for (let i = 0; i < a.length; i++) a[i] = (Math.random() * 2 - 1) * (1 - i / a.length) ** 4
   }
   reverb.buffer = ir
   const wet = ctx.createGain()
-  wet.gain.value = 0.22
+  wet.gain.value = 0.145
   reverb.connect(wet)
   wet.connect(fx)
 }
-function pulse(
-  bus: AudioNode,
-  freq: number,
-  end: number,
-  vol: number,
-  len: number,
-  delay = 0,
-  noise = false,
-) {
-  const time = ctx.currentTime + delay,
-    g = ctx.createGain()
-  g.gain.setValueAtTime(0.00001, time)
-  g.gain.exponentialRampToValueAtTime(vol, time + 0.009)
-  g.gain.exponentialRampToValueAtTime(0.00001, time + len)
-  g.connect(bus)
-  if (noise) {
-    const src = ctx.createBufferSource(),
-      f = ctx.createBiquadFilter()
-    f.type = 'bandpass'
-    f.frequency.setValueAtTime(freq, time)
-    f.frequency.exponentialRampToValueAtTime(end, time + len)
-    f.Q.value = 0.72
-    src.buffer = hiss
-    src.connect(f)
-    f.connect(g)
-    src.start(time)
-    src.stop(time + len)
-  } else {
-    const src = ctx.createOscillator()
-    src.frequency.setValueAtTime(freq, time)
-    src.frequency.exponentialRampToValueAtTime(end, time + len)
-    src.connect(g)
-    src.start(time)
-    src.stop(time + len)
-  }
-}
-export function menuSound(select = false) {
-  if (!ctx) return
-  pulse(fx, select ? 208 : 355, 65, 0.069, 0.136)
-  pulse(fx, 1600, 520, 0.12, 0.068, 0, true)
-}
-function shout(kind: string) {
-  if (!window.speechSynthesis || speechSynthesis.speaking) return
-  const voice = speechSynthesis
-    .getVoices()
-    .find((v) => v.localService && v.lang.replace('_', '-') === 'hi-IN')
-  if (!voice) return
-  const line = new SpeechSynthesisUtterance(
-    kind === 'alert' ? 'दरवाज़ा खोलो!' : kind === 'caught' ? 'मुझे सब पता है।' : 'कौन है अंदर?',
-  )
-  line.voice = voice
-  line.pitch = 0.69
-  line.rate = 0.88
-  const s = useSettings.getState()
-  line.volume = (s.volume * s.effects) / 17500
-  speechSynthesis.speak(line)
-}
 export function sound({ source, kind, strength }: Sound) {
   if (!ctx || !listener) return
-  if (['alert', 'keys', 'caught'].includes(kind)) shout(kind)
-  const origin = { ...source, y: Math.max(0.14, source.y) }
+  const handling = kind === 'pickup' || kind === 'hide'
+  const height = handling || kind === 'keys' || kind === 'click' ? 1.05 : 0.14
+  const origin = { ...source, y: Math.max(height, source.y) }
   const pan = ctx.createPanner()
   pan.panningModel = 'HRTF'
   pan.refDistance = 1.8
@@ -146,24 +86,31 @@ export function sound({ source, kind, strength }: Sound) {
   pan.positionZ.value = origin.z
   const filter = ctx.createBiquadFilter()
   const muffled = !visible(listener, origin, solids(doors), 0.1)
-  filter.frequency.value = muffled ? 550 : 14000
+  filter.Q.value = 0.54
+  filter.frequency.value = muffled ? 640 : kind === 'keys' ? 3500 : kind === 'push' ? 1150 : 14000
   pan.connect(filter)
   filter.connect(fx)
   filter.connect(reverb)
   const volume = Math.min(0.65, 0.08 + strength * 0.013)
   if (kind === 'step' || kind === 'boot') {
-    if (recordings.step(pan, kind === 'boot', strength)) return
-    const v = kind === 'boot' ? 0.38 : strength < 1 ? 0.038 : 0.18
-    pulse(pan, kind === 'boot' ? 131 : 187, 46, v, 0.23)
-    pulse(pan, 680, 140, v, 0.29, 0.01, true)
-    if (kind === 'boot')
-      for (const freq of [2380, 3120, 4240])
-        pulse(pan, freq, freq * 0.98, 0.023, 0.19 + Math.random() * 0.13, 0.035 + Math.random() * 0.07)
-  } else if (kind === 'alert' || kind === 'keys') {
+    recordings.step(pan, kind === 'boot', strength)
+  } else if (handling) {
+    recordings.handle(pan, kind === 'hide')
+  } else if (kind === 'card') {
+    recordings.play('carton', pan, volume, 0.88 + Math.random() * 0.18)
+  } else if (kind === 'plastic') {
+    recordings.play('plastic', pan, volume, 0.83 + Math.random() * 0.17)
+  } else if (kind === 'foil') {
+    recordings.crinkle(pan, Math.min(0.62, volume * 2.1))
+  } else if (kind === 'alert' || kind === 'inspection') {
     recordings.foreground()
-    if (kind === 'alert' || strength === 20) recordings.play('breath', fx, 0.19, 0.92)
-    if (kind === 'alert') recordings.play('knock', pan, 0.74, 0.83)
-    else recordings.play('keys', pan, 0.52, 0.96)
+    if (kind === 'alert') recordings.play('breath', fx, 0.105, 0.91)
+    recordings.play('knock', pan, kind === 'alert' ? 0.72 : 0.46, kind === 'alert' ? 0.88 : 0.76)
+  } else if (kind === 'keys') {
+    recordings.play('keys', pan, 0.21, 0.82)
+  } else if (kind === 'push') {
+    recordings.play('carton', pan, 0.48, 0.72)
+    recordings.handle(pan, true)
   } else if (kind === 'sweep') {
     recordings.play('shatter', pan, 0.41, 0.79, 0.23, 0.95)
   } else if (kind === 'shatter') {
@@ -176,17 +123,10 @@ export function sound({ source, kind, strength }: Sound) {
   } else if (kind === 'switch' || kind === 'click') {
     recordings.play('switch', pan, kind === 'switch' ? 0.4 : 0.25, strength > 4 ? 1 : 0.83)
   } else if (kind === 'door') {
-    if (recordings.play('creak', pan, 0.34, 0.8 + Math.random() * 0.28)) return
-    pulse(pan, 94, 151, 0.13, 1.06)
-    pulse(pan, 298, 410, 0.047, 0.92)
-    pulse(pan, 660, 170, 0.28, 1.1, 0.06, true)
+    recordings.play('creak', pan, 0.31, 0.81 + Math.random() * 0.2)
   } else if (kind === 'caught') {
-    if (recordings.play('impact', pan, 0.58, 0.94)) return
-    pulse(fx, 310, 32, 0.45, 1.88)
-    pulse(fx, 1950, 72, 0.54, 1.4, 0.01, true)
-  } else {
-    pulse(pan, 170, 85, volume, 0.29)
-    pulse(pan, 1800, 320, volume, 0.35, 0, true)
+    recordings.foreground()
+    recordings.play('impact', pan, 0.55, 0.94)
   }
 }
 export function rainPhase() {

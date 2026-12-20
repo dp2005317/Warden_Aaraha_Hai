@@ -7,20 +7,29 @@ export const bindings = {
   Interact: 'KeyE',
   Flashlight: 'KeyF',
   Drop: 'KeyQ',
-  Crouch: 'ShiftLeft',
-  Sprint: 'ControlLeft',
+  Crouch: 'KeyC',
+  Sprint: 'ShiftLeft',
   Objective: 'Tab',
   Camera: 'KeyV',
   Shoulder: 'KeyB',
 }
 export type Bind = keyof typeof bindings
+export const mobile = matchMedia('(pointer: coarse)').matches
 export const presets = [
-  { resolution: 60, shadows: 0, textures: 2, ao: false, bloom: false, beams: false, aa: false, grain: false },
+  {
+    resolution: mobile ? 100 : 60,
+    shadows: 0,
+    textures: 2,
+    ao: false,
+    bloom: false,
+    beams: false,
+    aa: false,
+    grain: false,
+  },
   { resolution: 85, shadows: 512, textures: 1, ao: false, bloom: true, beams: true, aa: true, grain: true },
   { resolution: 100, shadows: 1024, textures: 0, ao: false, bloom: true, beams: true, aa: true, grain: true },
   { resolution: 130, shadows: 2048, textures: 0, ao: true, bloom: true, beams: true, aa: true, grain: true },
 ]
-const mobile = matchMedia('(pointer: coarse)').matches
 const index = mobile ? 0 : 2
 const defaults = {
   preset: index,
@@ -72,6 +81,18 @@ function preferences(): Options {
       codes.every((code) => typeof code === 'string' && /^[a-zA-Z0-9]{1,32}$/.test(code) && code !== 'Escape')
     )
       for (const k of keys) options.bindings[k] = saved.bindings[k]
+    // Change the old default pair once, without stealing C from a custom action.
+    if (
+      !saved.controlsVersion &&
+      options.bindings.Crouch === 'ShiftLeft' &&
+      options.bindings.Sprint === 'ControlLeft' &&
+      !codes.includes('KeyC')
+    ) {
+      options.bindings.Crouch = bindings.Crouch
+      options.bindings.Sprint = bindings.Sprint
+    }
+    if (!saved.controlsVersion && mobile && options.preset === 0 && options.resolution === 60)
+      options.resolution = presets[0].resolution
   } catch {
     /* Storage can be blocked or contain obsolete preferences. */
   }
@@ -81,7 +102,7 @@ export const useSettings = create<Options>(preferences)
 export function change(patch: Partial<Options>) {
   useSettings.setState(patch)
   try {
-    localStorage.setItem(storageKey, JSON.stringify(useSettings.getState()))
+    localStorage.setItem(storageKey, JSON.stringify({ ...useSettings.getState(), controlsVersion: 2 }))
   } catch {
     /* Keep the in-memory settings when storage is unavailable. */
   }

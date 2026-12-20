@@ -27,6 +27,7 @@ export class Holding {
   private release = 0
   private strain = 0
   tuck = 0
+  gripWidth = 1
   fingerCurl = [0.18, 0.18]
   last = -1
   raise = 0
@@ -165,7 +166,7 @@ export class Holding {
         if (o instanceof T.Mesh && o.material.name === 'glow') o.visible = p.flash
       })
     const place = (obj: T.Object3D, index: number, x: number, y: number, z: number) => {
-      const v = new T.Vector3(x, y, z).add(this.lag).applyQuaternion(aim)
+      const v = new T.Vector3(x * this.gripWidth, y, z).add(this.lag).applyQuaternion(aim)
       if (item && index === id && path > 0) {
         // Guide the wrist toward the authoritative pickup or hiding point without stretching the arm.
         const to = new T.Vector3().copy(item).sub(origin).clampLength(0, 0.72)
@@ -290,7 +291,7 @@ export class Holding {
           .add(new T.Vector3(sign * (pointing ? 0 : 0.034), 0, pointing ? 0.158 : 0.079).applyQuaternion(yaw))
         solve(wrist, at, pole, reach)
         q.slerp(yaw, reach)
-        curl = 0.19 + reach * 0.74
+        curl = p.action === 'Push' ? 0.07 : 0.19 + reach * 0.74
       }
       if (key < 0 && !p.warden && !(contact && i === 0) && !p.caught) {
         // Present a low, asymmetric guard when unencumbered. Ease the free arm

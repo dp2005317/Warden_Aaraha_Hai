@@ -7,18 +7,19 @@ import { preload } from '../game/assets'
 import gsap from 'gsap'
 import { invite, navigate, set, useSession, type Screen } from '../stores/session'
 import { useSettings } from '../stores/settings'
-import { unlock, menuSound } from '../game/audio'
+import { unlock } from '../game/audio'
 
 // Keep this mounted across a last-player catch and the immediate room teardown.
-export function CaptureFilm() {
+export function CaptureFilm({ escape }: { escape: boolean }) {
   const video = useRef<HTMLVideoElement>(null)
+  const [compact] = useState(() => matchMedia('(pointer: coarse)').matches || innerWidth < 900)
   const [uhd] = useState(() => window.innerWidth * window.devicePixelRatio >= 2560)
   useEffect(() => {
     const poster = new Image()
-    poster.src = '/art/caught.webp'
+    poster.src = escape ? '/videos/escape.jpg' : '/art/caught.webp'
   }, [])
   const finish = () => {
-    if (useSession.getState().capture === 'playing') set({ capture: 'seen' })
+    if (useSession.getState().capture === (escape ? 'escaping' : 'playing')) set({ capture: 'seen' })
   }
   useEffect(() => {
     const v = video.current!
@@ -37,7 +38,7 @@ export function CaptureFilm() {
       finish()
     }
     window.addEventListener('keydown', skip, true)
-    const timeout = setTimeout(finish, 5500)
+    const timeout = setTimeout(finish, escape ? 13000 : 5500)
     return () => {
       v.pause()
       clearTimeout(timeout)
@@ -45,10 +46,19 @@ export function CaptureFilm() {
     }
   }, [])
   return (
-    <div className="capture-film">
-      <video ref={video} aria-label="Caught by the Warden" playsInline onEnded={finish} onError={finish}>
-        {uhd && <source src="/videos/caught-4k.mp4" type='video/mp4; codecs="avc1.640033, mp4a.40.2"' />}
-        <source src="/videos/caught.mp4" type="video/mp4" />
+    <div className={escape ? 'capture-film escape-film' : 'capture-film'}>
+      <video
+        ref={video}
+        aria-label={escape ? 'Hostelers escape' : 'Caught by the Warden'}
+        playsInline
+        onEnded={finish}
+        onError={finish}
+      >
+        {escape && compact && <source src="/videos/escape-mobile.mp4" type="video/mp4" />}
+        {!escape && uhd && (
+          <source src="/videos/caught-4k.mp4" type='video/mp4; codecs="avc1.640033, mp4a.40.2"' />
+        )}
+        <source src={escape ? '/videos/escape.mp4' : '/videos/caught.mp4'} type="video/mp4" />
       </video>
       <button onClick={finish}>Skip</button>
     </div>
@@ -245,13 +255,11 @@ export function Title() {
     root = useRef<HTMLDivElement>(null)
   function select(i: number) {
     if (index !== i) {
-      menuSound()
       choose(i)
     }
   }
   function go(i: number) {
     unlock()
-    menuSound(true)
     navigate(commands[i][1])
   }
   useEffect(() => {
@@ -275,7 +283,10 @@ export function Title() {
   return (
     <div className="title" ref={root}>
       <div className="plate">
-        <Canvas gl={{ antialias: false, alpha: true }} dpr={[1, 1.6]}>
+        <Canvas
+          gl={{ antialias: false, alpha: true }}
+          dpr={matchMedia('(pointer: coarse)').matches ? 1 : [1, 1.6]}
+        >
           <Art index={index} />
         </Canvas>
       </div>

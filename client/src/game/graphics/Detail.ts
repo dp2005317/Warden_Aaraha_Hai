@@ -9,7 +9,7 @@ export async function prepareDetail(roots: Object3D[]) {
   await MeshoptSimplifier.ready
   for (const root of roots)
     root.traverse((o) => {
-      if (!(o instanceof Mesh) || !/^(Binding|Canvas|Palm)/.test(o.name)) return
+      if (!(o instanceof Mesh) || !/^(Binding|Canvas|Palm|Hardware|DutyBoot|Campus)/.test(o.name)) return
       const full: BufferGeometry = o.geometry
       if (!full.index || reduced.has(full)) return
       const pos = full.getAttribute('position')
@@ -24,7 +24,7 @@ export async function prepareDetail(roots: Object3D[]) {
         xyz,
         3,
         Math.floor(full.index.count / 15) * 3,
-        o.name.startsWith('Palm') ? 0.00038 : 0.0007,
+        o.name.startsWith('Palm') ? 0.00038 : /^(Hardware|DutyBoot|Campus)/.test(o.name) ? 0.0012 : 0.0007,
         ['ErrorAbsolute'],
       )
       const far = new BufferGeometry()
@@ -35,7 +35,7 @@ export async function prepareDetail(roots: Object3D[]) {
     })
 }
 
-export function gearDetail(meshes: Mesh[]) {
+export function gearDetail(meshes: Mesh[], compact = false) {
   const parts = meshes.flatMap((mesh) => {
     const near = mesh.geometry,
       far = reduced.get(near)
@@ -43,7 +43,7 @@ export function gearDetail(meshes: Mesh[]) {
   })
   let distant = false
   return (metres: number) => {
-    const next = metres > (distant ? 2.08 : 2.32)
+    const next = metres > (compact ? (distant ? 1.34 : 1.6) : distant ? 2.08 : 2.32)
     if (next === distant) return
     for (const p of parts) p.mesh.geometry = next ? p.far : p.near
     distant = next

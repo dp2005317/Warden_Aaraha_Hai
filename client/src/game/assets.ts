@@ -82,7 +82,7 @@ export function preload(renderer?: WebGLRenderer): Promise<void> {
     }),
   ])
     .then(async () => {
-      await prepareDetail([models.hand.scene, models.pack.scene])
+      await prepareDetail([models.hand.scene, models.pack.scene, models.footwear.scene])
       parts[files.length] = 1
       update()
       // The exporter reuses named maps in multiple GLBs. Only pool matching resolution and colour space.

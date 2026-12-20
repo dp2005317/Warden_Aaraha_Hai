@@ -130,7 +130,8 @@ export class Actor {
     this.pack?.mesh.traverse((o) => {
       if (o instanceof T.Mesh) parts.push(o)
     })
-    this.setGearDistance = gearDetail(parts)
+    for (const foot of this.footwear.feet) parts.push(foot.shoe)
+    this.setGearDistance = gearDetail(parts, !detail)
     if (!p.warden) {
       const n = p.skin % 5
       this.body.scale.set([0.96, 1, 0.995, 0.94, 1.04][n], [0.975, 1.02, 0.994, 1.033, 0.96][n], 1)
@@ -233,6 +234,11 @@ export class Actor {
     bone('Chest').rotateY(-0.082 * Math.cos(pulse) * drive)
     const bank = -0.029 * sway + local.x * drive * 0.069
     bone('Spine').rotateZ(bank)
+    if (action === 'Stagger' || action === 'Push') {
+      const recoil = Math.sin(Math.PI * Math.sqrt(age / 760))
+      bone('Spine').rotateX((action === 'Stagger' ? -0.31 : 0.17) * recoil)
+      bone('Chest').rotateZ((action === 'Stagger' ? 0.22 : -0.13) * recoil)
+    }
     head.rotateZ(-0.74 * bank)
     const lean = p.warden ? this.crouch : 0
     if (p.warden) {
@@ -322,6 +328,9 @@ export class Actor {
       const side = Math.sin((age / 760 - 0.5) * Math.PI) * 0.14
       target = new T.Vector3(side, 0.02, 0).applyQuaternion(yaw).add(item)
     }
+    if (action === 'Push') {
+      target = new T.Vector3(0.13, p.crouch ? 0.97 : 1.46, -0.69).applyQuaternion(yaw).add(p)
+    }
     if (action === 'Switch_light') target = new T.Vector3().copy(rocker)
     if (/^Open_|Peek/.test(action) && p.targetId !== undefined) {
       const i = p.targetId,
@@ -333,7 +342,14 @@ export class Actor {
         .applyAxisAngle(new T.Vector3(0, 1, 0), b.a)
         .add(new T.Vector3(b.x, 0, b.z))
     }
-    const reach = stage ? 1 : lean > 0.02 ? lean : Math.sin(Math.PI * clamp(age / 760, 0, 1))
+    const reach =
+      action === 'Push'
+        ? T.MathUtils.smoothstep(age, 0, 105) * (1 - T.MathUtils.smoothstep(age, 170, 520))
+        : stage
+          ? 1
+          : lean > 0.02
+            ? lean
+            : Math.sin(Math.PI * clamp(age / 760, 0, 1))
     const path =
       action === 'Hide_object'
         ? T.MathUtils.smoothstep(age, 0, 385)

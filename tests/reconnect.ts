@@ -41,7 +41,7 @@ try {
   const [a, b, c, d] = [open(), open(), open(), open()]
   let lobby: Lobby | undefined
   b.on('lobby', (s) => (lobby = s))
-  const { code } = await enter(a, { mode: 'create', name: 'One' })
+  const { code } = await enter(a, { mode: 'create', name: 'One', difficulty: 'Easy' })
   const two = await enter(b, { mode: 'join', code, name: 'Two' })
   const three = await enter(c, { mode: 'join', code, name: 'Three' })
   await enter(d, { mode: 'join', code, name: 'Four' })
@@ -70,6 +70,7 @@ try {
   await enter(replacement, { code, secret: three.secret })
   assert.equal((await restored).role, assigned[1].role)
   const m = room.match!
+  assert.equal(m.state.duration, 300000)
   m.start = Date.now() - 46000
   await until(() => m.state.entry)
   const w = m.state.players.find((p) => p.warden)!
@@ -135,13 +136,15 @@ try {
     await useAt(-2, -2.9, { x: -3.26, y: 0.3, z: -2.9 }, 'hide:0', true)
     await until(() => views.every((v) => v.items[item.id].state === 'HIDDEN' && v.players[student].crouch))
   }
-  assert(views.every((v) => v.keyOwner === actor.id))
+  assert(views.every((v) => !v.keyOwner && v.duration === 380000 && v.ends === m.start + 380000))
+  await useAt(-1.25, 0.9, { x: w.x, y: 1.38, z: w.z }, 'push:' + index)
+  await until(() => views.every((v) => v.keyOwner === actor.id && v.players[index].action === 'Stagger'))
   console.log(
-    'Five peers agreed on lighting, flashlight, locker, eight pickups, crouched hides and key transfer.',
+    'Five peers agreed on lighting, flashlight, locker, eight pickups, 80 bonus seconds, crouched hides and a single key theft.',
   )
   const roster = room.players.slice()
   const results = Promise.all(sockets.map((x) => event(x, 'results')))
-  m.start = Date.now() - 90001
+  m.start = Date.now() - m.state.duration - 1
   const summaries = await results
   summaries.forEach((r, i) => {
     assert.equal(r.role, assigned[i].role)

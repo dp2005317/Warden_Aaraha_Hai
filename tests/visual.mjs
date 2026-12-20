@@ -7,7 +7,11 @@ const browser = await chromium.launch({
   headless: true,
   args: ['--enable-unsafe-swiftshader'],
 })
-const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } })
+const page = await browser.newPage(
+  process.env.MOBILE
+    ? { viewport: { width: 844, height: 390 }, hasTouch: true, deviceScaleFactor: 2 }
+    : { viewport: { width: 1920, height: 1080 } },
+)
 // Track immutable WebGL texture allocations by internal format, including mip levels.
 // Excludes renderbuffers, driver overhead and allocations outside texStorage2D/3D.
 await page.addInitScript(() => {
@@ -93,7 +97,7 @@ try {
   if (process.env.ONLY === 'menu') process.exitCode = 0
   else {
     await page.evaluate(
-      async (level) => {
+      async ({ level, resolution }) => {
         const get = (src) =>
           import(
             performance.getEntriesByType('resource').find((r) => r.name.includes('/src/' + src + '.ts')).name
@@ -102,7 +106,11 @@ try {
           settings = await get('stores/settings'),
           controller = await get('game/controller')
         const assets = await get('game/assets')
-        settings.change({ ...settings.presets[level], preset: level })
+        settings.change({
+          ...settings.presets[level],
+          preset: level,
+          resolution: resolution ?? settings.presets[level].resolution,
+        })
         await assets.preload()
         if (assets.loading.getState().error) throw Error('assets')
         window.rendererInfo = (() => {
@@ -161,10 +169,11 @@ try {
             y: [0.955, 0.875, 0.026, 0.076, 0.686, 0.746, 0.868, 0.844][id],
             z: [-6.28, -6.12, -2.25, -3.45, -2.65, -2.72, -6.12, -6.12][id],
           }))
-          if (extra.shatter) Object.assign(items[5], { brokenAt: time - 1200, x: 0, y: 0.028, z: -3.72 })
           session.frames.splice(0, session.frames.length, {
             time,
             phase: 'playing',
+            duration: 90000,
+            inspectionAt: time + 45000,
             ends: time + 90000,
             players: cast,
             items,
@@ -173,7 +182,7 @@ try {
             entry: true,
             noise: 0,
             keyOwner: '',
-            unlocked: false,
+            unlocked: !!extra.openExit,
           })
           controller.controls.aim((previous[0] - yaw) / 0.0021, (previous[1] - pitch) / 0.0021)
           previous = [yaw, pitch]
@@ -182,7 +191,10 @@ try {
         window.stage(0, -0.73)
         session.set({ screen: 'game', id: 'camera', thirdPerson: true })
       },
-      Number(process.env.LEVEL ?? 2),
+      {
+        level: Number(process.env.LEVEL ?? 2),
+        resolution: process.env.RENDER_PERCENT ? Number(process.env.RENDER_PERCENT) : undefined,
+      },
     )
     await page.waitForSelector('.world canvas')
     await page.waitForFunction(() => document.querySelector('.world canvas')?.dataset.profile)
@@ -193,6 +205,8 @@ try {
       await page.waitForTimeout(820)
       await shot(name)
     }
+    await stage('40-exit', 2.77, 1.57, -Math.PI / 2, -0.09, { openExit: true })
+    await stage('41-moon', -2.4, -1.94, -0.53, -0.09)
     await stage('01-night', 0, -0.57, 0, -0.066)
     await stage('02-corridor', -6.6, 1.55, -Math.PI / 2, -0.02, {
       warden: { x: 1.2, z: 1.36, yaw: Math.PI / 2, flash: true, pitch: -0.18 },
@@ -296,18 +310,6 @@ try {
       await stage('32-packet', 0, -2.42, 0, -0.12, { hold: 4, inspect: true })
       await stage('33-charger', 0, -2.42, 0, -0.12, { hold: 6, inspect: true })
       await stage('34-pouch', 0, -2.42, 0, -0.12, { hold: 7, inspect: true })
-      await stage('40-shoes', 0, -2.84, 0, -0.88, {
-        light: true,
-        me: { crouch: true },
-        student: { x: -0.24, z: -3.73, yaw: -2.25, crouch: false },
-        warden: { x: 0.39, z: -3.73, yaw: 2.57, crouch: false },
-      })
-      await stage('41-glass', 0, -2.84, 0, -0.9, { light: true, me: { crouch: true }, shatter: true })
-      await stage('42-stride', 0, -1.4, 0, -0.31, {
-        light: true,
-        student: { x: -0.52, z: -3.58, yaw: 1.57, vx: -2, gait: 0.68 },
-        warden: { x: 0.65, z: -3.73, yaw: 2.83, vz: 1.3, gait: 0.06 },
-      })
       await stage('25-group', 0, -1.24, 0, -0.29, {
         light: true,
         student: { x: -0.93, z: -3.58, yaw: -2.78 },

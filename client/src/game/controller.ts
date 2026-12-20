@@ -21,6 +21,7 @@ export const hud = create<{
   prompt?: Target
   third: boolean
   side: number
+  touchMode: 'walk' | 'sprint' | 'crouch'
   captured: boolean
 }>(() => ({
   lockFailed: false,
@@ -29,6 +30,7 @@ export const hud = create<{
   inspect: false,
   third: false,
   side: 1,
+  touchMode: 'walk',
   captured: false,
 }))
 const set = hud.setState
@@ -63,14 +65,17 @@ export const controls = {
     const t = hud.getState().prompt
     if (t && t.op !== 'hint') act('use', t.op + ':' + t.id)
   },
-  toggle(key: string) {
-    if (keys.has(key)) keys.delete(key)
-    else keys.add(key)
+  gait(mode: 'crouch' | 'sprint') {
+    set({ touchMode: hud.getState().touchMode === mode ? 'walk' : mode })
     send()
+  },
+  releaseTouch() {
+    controls.stick(0, 0)
+    set({ touchMode: 'walk', inspect: false })
   },
   pause() {
     keys.clear()
-    controls.stick(0, 0)
+    controls.releaseTouch()
     set({ paused: true, inspect: false, objective: false, lockFailed: false })
     if (document.pointerLockElement) document.exitPointerLock()
   },
@@ -100,10 +105,11 @@ function read(): Input {
     seq,
     yaw,
     pitch,
-    crouch: keys.has(b.Crouch),
+    crouch: keys.has(b.Crouch) || h.touchMode === 'crouch',
     sprint:
       keys.has(b.Sprint) ||
-      (b.Sprint === 'ControlLeft' && keys.has('ShiftRight') && !Object.values(b).includes('ShiftRight')),
+      (h.touchMode === 'sprint' && !!(touch.forward || touch.right)) ||
+      (b.Sprint === 'ShiftLeft' && keys.has('ShiftRight') && !Object.values(b).includes('ShiftRight')),
     forward: clamp(Number(keys.has(b.Forward)) - Number(keys.has(b.Back)) + touch.forward, -1, 1),
     right: clamp(Number(keys.has(b.Right)) - Number(keys.has(b.Left)) + touch.right, -1, 1),
   }
@@ -112,6 +118,10 @@ function send() {
   if (!socket.connected || !latest() || latest().paused) return
   seq++
   socket.volatile.emit('input', read())
+}
+function filmActive() {
+  const { capture } = useSession.getState()
+  return capture === 'playing' || capture === 'escaping'
 }
 export function install(canvas: HTMLCanvasElement) {
   const me = latest()!.players.find((p) => p.id === useSession.getState().id)!
@@ -129,11 +139,12 @@ export function install(canvas: HTMLCanvasElement) {
     third: false,
     side: 1,
     prompt: undefined,
+    touchMode: 'walk',
     captured: false,
   })
   function clear() {
     keys.clear()
-    controls.stick(0, 0)
+    controls.releaseTouch()
     set({ objective: false, inspect: false })
   }
   const unsubscribe = hud.subscribe((next, prev) => {
@@ -148,7 +159,7 @@ export function install(canvas: HTMLCanvasElement) {
   function key(e: KeyboardEvent) {
     const b = useSettings.getState().bindings,
       down = e.type === 'keydown'
-    if (e.repeat || e.defaultPrevented || useSession.getState().capture === 'playing') return
+    if (e.repeat || e.defaultPrevented || filmActive()) return
     if (e.code === 'Escape' && down) {
       if (hud.getState().paused) controls.resume()
       else controls.pause()
@@ -192,11 +203,7 @@ export function install(canvas: HTMLCanvasElement) {
     const captured = document.pointerLockElement === canvas
     set({ captured })
     if (captured) set({ paused: false, lockFailed: false })
-    else if (
-      !useSettings.getState().touch &&
-      useSession.getState().screen === 'game' &&
-      useSession.getState().capture !== 'playing'
-    )
+    else if (!useSettings.getState().touch && useSession.getState().screen === 'game' && !filmActive())
       controls.pause()
   }
   const context = (e: Event) => e.preventDefault()
@@ -248,7 +255,7 @@ export function localPlayer(s: State, dt: number) {
         !boxes.some((b) => b.y - b.h / 2 < 1.78 && b.y + b.h / 2 > 1.18 && horizontalDistance(p, b) < 0.299))
     )
       p.crouch = cmd.crouch
-    Object.assign(p, velocity(p, cmd, weight, t))
+    Object.assign(p, velocity(p, cmd, weight, t, s.time))
     const next = predict(p, p.vx * t, p.vz * t, boxes, s.players, p.warden && !s.entry)
     if (t > 0) {
       p.vx = (next.x - p.x) / t
@@ -275,6 +282,7 @@ export function localPlayer(s: State, dt: number) {
     body = correction
     last = s
   }
+  if (p.stamina <= 0 && hud.getState().touchMode === 'sprint') controls.gait('sprint')
   const cmd = read()
   if (!p.escaped && !p.caught && !s.paused && s.phase === 'playing') {
     step(body, cmd, dt)

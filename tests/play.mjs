@@ -10,6 +10,12 @@ try {
   // Trace the actual decoded clips through Web Audio. A successful HTTP
   // response alone would miss decoding failures or silent fallback pulses.
   await page.addInitScript(() => {
+    window.tones = 0
+    const osc = BaseAudioContext.prototype.createOscillator
+    BaseAudioContext.prototype.createOscillator = function () {
+      window.tones++
+      return osc.call(this)
+    }
     const labels = new WeakMap()
     const read = Response.prototype.arrayBuffer
     Response.prototype.arrayBuffer = async function () {
@@ -54,6 +60,7 @@ try {
   await button('Practice').hover()
   await sleep(1300)
   await shot('highlight')
+  assert.deepEqual(await page.evaluate(() => window.heard), [], 'silent menu navigation')
   await button('Practice').click()
   await button('Start practice').click({ timeout: 50000 })
   await page.waitForSelector('.world canvas')
@@ -108,7 +115,7 @@ try {
   await page.keyboard.down('w')
   await sleep(770)
   await page.keyboard.up('w')
-  await page.keyboard.down('Shift')
+  await page.keyboard.down('KeyC')
   await sleep(520)
   await aim(-3.39, 0.35, -2.8)
   await shot('under')
@@ -116,7 +123,7 @@ try {
   await sleep(610)
   await shot('hidden')
   assert.equal((await data()).items[item.id].state, 'HIDDEN')
-  await page.keyboard.up('Shift')
+  await page.keyboard.up('KeyC')
   await aim(-0.15, 1.3, 0.1)
   await sleep(760)
   await shot('door')
@@ -141,17 +148,27 @@ try {
   await shot('practice-left')
   await page.keyboard.press('v')
   assert.equal((await cameraState())[0], false)
-  await page.keyboard.down('ShiftRight')
+  await page.keyboard.down('ShiftLeft')
   await page.keyboard.down('KeyS')
+  await sleep(210)
+  const leftSprint = (await data()).p
+  assert(!leftSprint.crouch && leftSprint.stamina < 100, 'Left Shift should sprint')
+  await page.keyboard.up('ShiftLeft')
+  await page.keyboard.down('ShiftRight')
   await sleep(420)
   const sprint = (await data()).p
   await page.keyboard.up('KeyS')
   await page.keyboard.up('ShiftRight')
   assert.equal(sprint.crouch, false)
-  assert.ok(sprint.stamina < 100, 'Right Shift should sprint and consume stamina')
+  assert.ok(sprint.stamina < leftSprint.stamina, 'Right Shift should sprint and consume stamina')
   const heard = await page.evaluate(() => window.heard)
   for (const loop of ['rain', 'corridor', 'pursuit'])
     assert.equal(heard.filter(([clip]) => clip === loop).length, 1)
+  assert(
+    heard.some(([clip]) => clip === 'handling'),
+    'real pickup and hide should use recorded fabric',
+  )
+  assert(!heard.some(([clip]) => clip === 'keys'), 'boot steps should not trigger a key jingle')
   const steps = heard.filter(([clip]) => clip === 'shoes')
   assert.ok(steps.length >= 3)
   for (let i = 1; i < steps.length; i++) assert.notEqual(steps[i][1], steps[i - 1][1])
@@ -161,6 +178,13 @@ try {
       performance.getEntriesByType('resource').find((r) => r.name.includes('/src/game/audio.ts')).name
     )
     for (const kind of [
+      'push',
+      'pickup',
+      'hide',
+      'card',
+      'plastic',
+      'foil',
+      'inspection',
       'boot',
       'keys',
       'door',
@@ -177,6 +201,10 @@ try {
     return [...new Set(window.heard.map(([clip]) => clip))]
   }, sprint)
   for (const clip of [
+    'handling',
+    'carton',
+    'plastic',
+    'wrapper',
     'boots',
     'keys',
     'creak',
@@ -192,6 +220,7 @@ try {
   ])
     assert.ok(played.includes(clip), clip)
   console.log('Audio', played.join(', '), steps.length, 'student footsteps')
+  assert.equal(await page.evaluate(() => window.tones), 0, 'no electronic menu or fallback beeps')
   assert.equal(errors.length, 0)
 } finally {
   await browser.close()

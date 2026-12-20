@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import QRCode from 'qrcode'
 import gsap from 'gsap'
-import { RULES, difficulties, objectives, type Role } from '../../../shared/game'
+import { RULES, clockLabel, difficulties, roundTimes, objectives, type Role } from '../../../shared/game'
 import { items } from '../../../shared/scene'
 import { invite, navigate, leave, socket, useSession, set } from '../stores/session'
 import { keyName, useSettings } from '../stores/settings'
 import { Exhibit } from './Exhibit'
 import { Settings } from './Settings'
 import { loading, preload } from '../game/assets'
-import { menuSound, unlock } from '../game/audio'
+import { unlock } from '../game/audio'
 
 const back = () => navigate('menu')
 export function Page({
@@ -46,12 +46,7 @@ export function Page({
       className={'page ' + (wide ? 'wide' : '')}
       style={{ backgroundImage: 'url(/art/' + photo + '.png)' }}
     >
-      <section
-        ref={ref}
-        onClick={(e) => {
-          if ((e.target as HTMLElement).closest('button')) menuSound()
-        }}
-      >
+      <section ref={ref}>
         <div className="eyebrow">{eyebrow}</div>
         <h1>{title}</h1>
         {children}
@@ -81,6 +76,7 @@ export function Loading() {
   ) : null
 }
 export function Entry() {
+  const { touch, bindings } = useSettings()
   const { screen, waiting, issue, connected } = useSession()
   const practice = screen === 'practice',
     join = screen === 'join'
@@ -88,7 +84,7 @@ export function Entry() {
     [six, setSix] = useState(false),
     [thirdPerson, allowThird] = useState(false),
     [code, setCode] = useState(invite),
-    [level, levelSet] = useState(1)
+    [level, levelSet] = useState(practice ? 1 : 2)
   const progress = loading((s) => s.progress)
   useEffect(() => {
     socket.connect()
@@ -118,22 +114,16 @@ export function Entry() {
         {practice ? (
           <>
             <p>
-              Search all five rooms, hide eight items and use your key at the exit past Room 210. You have 90
-              seconds to escape the AI Warden. Press V for shoulder view and B to swap sides.
+              Find eight items. Each new find adds 10 seconds. Push the Warden for his key and run past Room
+              210 to escape.{' '}
+              {touch
+                ? 'Tap TPP for shoulder view and the arrows to swap sides.'
+                : 'Press ' +
+                  keyName(bindings.Camera) +
+                  ' for shoulder view and ' +
+                  keyName(bindings.Shoulder) +
+                  ' to swap sides.'}
             </p>
-            <div className="caption">Warden difficulty</div>
-            <div className="preset flex gap-1">
-              {difficulties.map((l, i) => (
-                <button
-                  key={l}
-                  type="button"
-                  onClick={() => levelSet(i)}
-                  className={i === level ? 'selected' : ''}
-                >
-                  {l}
-                </button>
-              ))}
-            </div>
           </>
         ) : (
           <>
@@ -164,10 +154,7 @@ export function Entry() {
               </label>
             ) : (
               <>
-                <p>
-                  Invite {six ? 'five' : 'four'} friends for a 90-second match with one Saboteur and one
-                  Warden.
-                </p>
+                <p>Invite {six ? 'five' : 'four'} friends. One will play the Warden and one the Saboteur.</p>
                 <label className="flex items-center gap-3 my-3">
                   <input type="checkbox" checked={six} onChange={(e) => setSix(e.target.checked)} />
                   Six players
@@ -178,11 +165,31 @@ export function Entry() {
                     checked={thirdPerson}
                     onChange={(e) => allowThird(e.target.checked)}
                   />
-                  Allow shoulder camera (V)
+                  Allow shoulder camera {!touch && '(' + keyName(bindings.Camera) + ')'}
                 </label>
               </>
             )}
           </>
+        )}
+        {!join && (
+          <fieldset className="roundLength">
+            <legend className="caption">{practice ? 'Warden difficulty' : 'Round difficulty'}</legend>
+            <div className="preset">
+              {difficulties.map((l, i) => (
+                <button
+                  key={l}
+                  aria-label={l}
+                  aria-pressed={i === level}
+                  type="button"
+                  onClick={() => levelSet(i)}
+                  className={i === level ? 'selected' : ''}
+                >
+                  {l}
+                  <span>{clockLabel(roundTimes[l])}</span>
+                </button>
+              ))}
+            </div>
+          </fieldset>
         )}
         {issue && (
           <div className="issue" role="alert">
@@ -259,7 +266,8 @@ export function Lobby() {
         {qr && <img width="125" height="125" src={qr} alt="QR code to join this room" />}
       </div>
       <div className="caption">
-        Players　{l!.players.filter((p) => p.online).length} / {l!.capacity}{' '}
+        {l!.difficulty} · {clockLabel(roundTimes[l!.difficulty])}　/　Players　
+        {l!.players.filter((p) => p.online).length} / {l!.capacity}{' '}
         {l!.thirdPerson ? ' · Shoulder camera allowed' : ''}
       </div>
       {l!.players.map((p) => (
@@ -303,7 +311,7 @@ export function Lobby() {
 export function Guide() {
   const [tab, select] = useState('Rules'),
     [index, choose] = useState(0)
-  const bindings = useSettings((s) => s.bindings)
+  const { bindings, touch } = useSettings()
   return (
     <Page
       title="How to play"
@@ -320,8 +328,8 @@ export function Guide() {
       {tab === 'Rules' ? (
         <>
           <p>
-            Five or six players have up to 90 seconds. Search 204, 206, 207, 208 and 210. The exit is at the
-            end of the hall past 210.
+            Easy starts at 5:00, Normal at 3:00, Hard at 1:30 and Very Hard at 1:00. Search 204, 206, 207, 208
+            and 210. The exit is at the end of the hall past 210.
           </p>
           {(Object.keys(objectives) as Role[]).map((r) => (
             <div key={r}>
@@ -330,16 +338,18 @@ export function Guide() {
             </div>
           ))}
           <p>
-            Reports last 12 seconds. Noise at 100 or finding the key starts inspection early. If the key
-            holder is caught or disconnects, another active Hosteler gets the key. Players leave one at a
-            time. The round ends when all Hostelers have escaped or been caught.
+            Reports last 12 seconds. Full noise or eight finds start inspection early. Face the Warden up
+            close and {touch ? 'tap Use' : 'press ' + keyName(bindings.Interact)} to push him and take the
+            key. If the key holder is caught or disconnects, another active Hosteler gets the key. Players
+            leave one at a time. The round ends when all Hostelers have escaped or been caught.
           </p>
         </>
       ) : tab === 'Items' ? (
         <>
           <p>
-            Check the desk, beds and floor. Aim at an item and press {keyName(bindings.Interact)}. Carry one
-            at a time.
+            Check the desk, beds and floor. Aim at an item and{' '}
+            {touch ? 'tap Use' : 'press ' + keyName(bindings.Interact)}. Carry one at a time. Repeat pickups
+            add no time.
           </p>
           <Exhibit index={index} />
           {items.map((m, i) => (
@@ -357,19 +367,25 @@ export function Guide() {
           ))}
           <p>
             Look down at a bed while crouching, aim inside an open almirah or use the bin for smaller items.
-            Press {keyName(bindings.Interact)} to hide.
+            {touch ? 'Tap Use' : 'Press ' + keyName(bindings.Interact)} to hide.
           </p>
         </>
       ) : (
         <div className="controls">
+          {touch && (
+            <p>
+              Drag the stick to move and swipe the scene to look. Tap Sprint or Crouch to toggle it. The ring
+              shows your remaining stamina. Aim and tap Use to interact, catch or report. Hold Inspect to
+              examine a carried item. Tap the checklist for objectives.
+            </p>
+          )}
           {Object.entries(bindings).map(([k, v]) => (
             <div key={k} className="line">
               {k}
               <b>
-                {keyName(v)}
-                {k === 'Sprint' && v === 'ControlLeft' && !Object.values(bindings).includes('ShiftRight')
-                  ? ' / Right Shift'
-                  : ''}
+                {k === 'Sprint' && v === 'ShiftLeft' && !Object.values(bindings).includes('ShiftRight')
+                  ? 'Either Shift'
+                  : keyName(v)}
               </b>
             </div>
           ))}
@@ -393,6 +409,27 @@ export function Guide() {
 export function Results() {
   const r = useSession((s) => s.results)!
   const caught = r.role === 'Hosteler' && r.result === 'Caught'
+  const assisted = r.role === 'Saboteur' && r.won
+  const winner = r.escaped === 0 ? 'Warden wins' : r.escaped === 1 ? 'Hosteler wins' : 'Hostelers win'
+  const title = caught ? 'CAUGHT IN 4K' : assisted ? 'Saboteur wins' : winner
+  const art = assisted
+    ? '/art/saboteur-at-switch.png'
+    : r.escaped
+      ? '/videos/escape.jpg'
+      : '/art/warden-at-door.png'
+  const detail = assisted
+    ? 'The Warden caught the Hosteler you reported.'
+    : caught
+      ? winner
+      : r.won && r.role === 'Warden'
+        ? 'No Hosteler escaped.'
+        : r.won
+          ? 'You made it out of Block C.'
+          : r.role === 'Saboteur'
+            ? 'No catch matched your reports.'
+            : r.role === 'Hosteler'
+              ? 'Time ran out.'
+              : 'The exit was breached.'
   useEffect(() => {
     const timer = setTimeout(() => {
       if (useSession.getState().screen === 'results')
@@ -402,21 +439,27 @@ export function Results() {
   }, [])
   return (
     <section
-      className={caught ? 'game-over caught' : 'game-over'}
-      style={
+      className={
         caught
-          ? undefined
-          : { backgroundImage: 'url(/art/' + (r.won ? 'hostel-room-night' : 'room-inspection') + '.png)' }
+          ? 'game-over caught'
+          : 'game-over verdictCard ' + (assisted ? 'assist' : r.escaped ? 'safe' : 'secured')
       }
+      style={caught ? undefined : { backgroundImage: 'url(' + art + ')' }}
     >
       <div>
         <p>
           {r.role}
-          {!caught && ' · ' + r.result}
+          {!caught && (r.won ? ' · Victory' : ' · Defeat')}
         </p>
-        <h1>{caught ? 'CAUGHT IN 4K' : 'Game Over'}</h1>
+        <h1>{title}</h1>
+        <div className="verdictDetail">{detail}</div>
+        {assisted ? (
+          <div className="alsoWon">{winner}</div>
+        ) : (
+          r.saboteurWon && <div className="alsoWon">Saboteur wins · Report confirmed</div>
+        )}
         <div className="round-totals">
-          <span>{r.hidden} / 8 hidden</span>
+          <span>{r.found} / 8 found</span>
           <span>{r.escaped} escaped</span>
           <span>{r.catches} caught</span>
         </div>

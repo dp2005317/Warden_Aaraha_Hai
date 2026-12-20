@@ -39,7 +39,7 @@ export function fitFootwear(body: T.Object3D, warden: boolean) {
     if (i) shoe.scale.x = -1
     shoe.castShadow = shoe.receiveShadow = true
     bone.add(shoe)
-    return { bone, bind }
+    return { bone, bind, shoe }
   })
   return { feet, dispose: () => finish.dispose() }
 }

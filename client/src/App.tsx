@@ -54,7 +54,13 @@ export default function App() {
               <World />
             </Suspense>
           )}
-          {capture === 'playing' ? <CaptureFilm /> : screen === 'game' ? <Hud /> : <Results />}
+          {capture === 'playing' || capture === 'escaping' ? (
+            <CaptureFilm escape={capture === 'escaping'} />
+          ) : screen === 'game' ? (
+            <Hud />
+          ) : (
+            <Results />
+          )}
         </>
       )
     default:

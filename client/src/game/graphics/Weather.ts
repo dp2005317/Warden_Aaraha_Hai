@@ -137,3 +137,59 @@ export function roomDust(count: number) {
     },
   }
 }
+
+// Depth-tested layers share the courtyard projection used on the floor.
+// The desk, curtains and actors occlude the layers behind them naturally.
+export function moonbeams(layers: number) {
+  const intensity = { value: 0 }
+  const geometry = new T.PlaneGeometry(3.7, 2.05)
+  const material = new T.ShaderMaterial({
+    uniforms: { intensity },
+    transparent: true,
+    depthWrite: false,
+    forceSinglePass: true,
+    side: T.DoubleSide,
+    blending: T.AdditiveBlending,
+    vertexShader: `
+      varying vec3 pane;
+      varying float fade;
+      void main() {
+        vec4 world = modelMatrix * instanceMatrix * vec4(position, 1.);
+        float d = world.z + 7.29;
+        pane = vec3(position.xy, d);
+        vec3 v = cameraPosition - world.xyz;
+        fade = smoothstep(.32,1.25,abs(v.z)) * smoothstep(.03,.42,abs(normalize(v).z));
+        gl_Position = projectionMatrix * viewMatrix * world;
+      }`,
+    fragmentShader: `
+      varying vec3 pane;
+      varying float fade;
+      uniform float intensity;
+      void main() {
+        float dist = pane.z;
+        float haze = smoothstep(.0,.48,dist) * (1.-smoothstep(.5,4.7,dist));
+        vec2 taper = 1.-smoothstep(vec2(1.15,.51),vec2(1.82,1.),abs(pane.xy));
+        float x = pane.x/.76;
+        float opening = smoothstep(.02,.085+.05*dist,abs(fract(x+.5)-.5));
+        float shafts = (.14+.86*opening)*(.66+.34*cos(4.8*pane.x+.43));
+        float above = smoothstep(.0,.8,pane.y+1.89-.47*dist);
+        gl_FragColor=vec4(.33,.63,1.,intensity*fade*taper.x*taper.y*haze*shafts*above);
+      }`,
+  })
+  const mesh = new T.InstancedMesh(geometry, material, layers)
+  for (let i = 0; i < layers; i++) {
+    const d = 0.2 + (4.45 * (i + 0.5)) / layers
+    mesh.setMatrixAt(i, new T.Matrix4().makeTranslation(-0.34 * d, 1.89 - 0.47 * d, -7.29 + d))
+  }
+  return {
+    mesh,
+    update(sky: number, adaptation: number) {
+      intensity.value = ((0.092 + sky * 0.19) * (1 - 0.68 * adaptation)) / layers
+    },
+    dispose() {
+      mesh.dispose()
+      geometry.dispose()
+      material.dispose()
+    },
+  }
+}

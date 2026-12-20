@@ -189,9 +189,62 @@ export function buildWing(env: T.Group, group: T.Group) {
   }
   for (const side of [-1, 1]) box(7.313, 1.22, exitPoint.z + side * 0.84, 0.105, 2.44, 0.19, 'iron')
   box(7.313, 2.67, exitPoint.z, 0.105, 0.46, 1.87, 'iron')
-  box(7.31, 1.22, exitPoint.z, 0.1, 2.44, 1.5, 'redwood')
-  box(7.235, 1.11, exitPoint.z, 0.068, 0.09, 1.33, 'brass')
-  box(7.248, 1.8, exitPoint.z, 0.035, 0.55, 1.31, keep(new T.MeshStandardMaterial({ color: 0x391b13 })))
+  // Keep the sliding leaves out of the static batches. The backlit screen
+  // masks the level boundary as the player crosses the exit sensor.
+  const panels = [-1, 1].map((side) => {
+    const panel = new T.Group()
+    const leaf = new T.Mesh(keep(new T.BoxGeometry(0.1, 2.44, 0.75)), materials.get('redwood'))
+    leaf.castShadow = leaf.receiveShadow = true
+    const rail = new T.Mesh(keep(new T.BoxGeometry(0.065, 0.09, 0.645)), materials.get('brass'))
+    rail.position.set(-0.075, -0.11, 0)
+    panel.add(leaf, rail)
+    group.add(panel)
+    panel.position.set(7.31, 1.22, exitPoint.z + side * 0.375)
+    return { panel, side }
+  })
+  const rainTime = { value: 0 }
+  const outside = new T.Mesh(
+    keep(new T.PlaneGeometry(1.5, 2.44)),
+    keep(
+      new T.ShaderMaterial({
+        uniforms: { rainTime },
+        vertexShader: `
+      varying vec2 st;
+      void main(){st=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}
+    `,
+        fragmentShader: `
+      varying vec2 st;
+      uniform float rainTime;
+      void main() {
+        // A rain-softened silhouette of the facing dormitory, with warm
+        // windows and a cyan sky. Keep the highlights below bloom threshold.
+        float dusk = smoothstep(.06,1.,st.y);
+        vec3 sky = mix(vec3(.025,.055,.076),vec3(.11,.28,.42),dusk);
+        float rim = exp(-8.*distance(st,vec2(.71,.72)));
+        float roof = .48 + .105*step(st.x,.44) + .046*step(.78,st.x);
+        vec2 tile = st * vec2(9.,11.);
+        vec2 grid = floor(tile);
+        vec2 edge = abs(fract(tile)-.5);
+        float pane = (1.-smoothstep(.17,.23,edge.x))*(1.-smoothstep(.20,.28,edge.y));
+        float on = step(.72,fract(sin(dot(grid,vec2(91.2,47.43)))*41243.1));
+        vec3 block = vec3(.014,.032,.055) + pane * mix(vec3(.016,.033,.054),vec3(.43,.225,.094),on);
+        sky = mix(block,sky,smoothstep(roof-.007,roof+.007,st.y));
+        float post = abs(fract(st.x*4.+.5)-.5);
+        float fence = (1.-smoothstep(.014,.026,post))*(1.-smoothstep(.29,.31,st.y));
+        float rail = 1.-smoothstep(.006,.013,abs(st.y-.30));
+        vec2 rain = vec2((st.x-.18*st.y)*123.,st.y*9.);
+        float seed = fract(971.23*sin(floor(rain.x)*41.7));
+        float streak = pow(fract(rain.y+rainTime*(5.+seed*3.)+seed),7.)*seed;
+        sky = (sky + vec3(.39,.48,.54)*rim)*(1.-.73*max(fence,rail));
+        gl_FragColor=vec4(sky + vec3(.048,.069,.089)*streak,1.);
+      }
+    `,
+      }),
+    ),
+  )
+  outside.position.set(7.326, 1.22, exitPoint.z)
+  outside.rotation.y = -Math.PI / 2
+  group.add(outside)
   for (const [material, parts] of batches) {
     const mesh = new T.Mesh(keep(mergeGeometries(parts)), material)
     mesh.castShadow = mesh.receiveShadow = true
@@ -205,7 +258,7 @@ export function buildWing(env: T.Group, group: T.Group) {
   sign('EXIT', 1.24, 0.36, 7.215, 2.66, exitPoint.z, -Math.PI / 2, '#0d4738')
   sign('EXIT  →', 1.09, 0.26, 5.93, 1.91, 0.216, 0, '#0d4738')
   sign('←  EXIT', 0.99, 0.235, 6.1, 1.91, 2.93, Math.PI, '#0d4738')
-  const statuses = ['KEY REQUIRED', 'USE KEY', 'ESCAPE'].map((word, i) =>
+  const statuses = ['KEY REQUIRED', 'RUN TO EXIT'].map((word, i) =>
     sign(word, 1.21, 0.32, 7.215, 1.8, exitPoint.z, -Math.PI / 2, i ? '#11563c' : '#571713'),
   )
   const visibleRooms = wing.map(() => false)
@@ -214,15 +267,24 @@ export function buildWing(env: T.Group, group: T.Group) {
     visible(x: number, z: number) {
       return z < 3.16 || visibleRooms[wingIndex(x)]
     },
-    frame(t: number, key: boolean, unlocked: boolean, doors: number[], x: number, z: number) {
+    frame(t: number, key: boolean, unlocked: boolean, doors: number[], x: number, z: number, open: number) {
       interiors.forEach((nodes, i) => {
         const visible = (z > 2.85 && wingIndex(x) === i) || doors[5 + i] > 0.001
         visibleRooms[i] = visible
         for (const node of nodes) node.visible = visible
       })
       for (const f of fans) f.rotation.z = t * 2.1
-      statuses.forEach((o, i) => (o.visible = i === (unlocked ? 2 : key ? 1 : 0)))
-      lamp.color.setHex(unlocked ? 0x46ffb3 : key ? 0xffae48 : 0xff452d)
+      rainTime.value = t
+      outside.visible = unlocked
+      for (const { panel, side } of panels) {
+        panel.visible = open < 1
+        panel.scale.z = 1 - open
+        panel.position.z = exitPoint.z + side * 0.375 * (1 + open)
+      }
+      statuses.forEach((o, i) => (o.visible = !unlocked && i === (key ? 1 : 0)))
+      lamp.color.setHex(unlocked ? 0x92e6ff : key ? 0xffae48 : 0xff452d)
+      lamp.intensity = 3 + open * 6
+      lamp.distance = 3.4 + open * 2.8
     },
     dispose() {
       for (const o of owned) o.dispose()

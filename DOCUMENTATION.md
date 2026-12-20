@@ -64,7 +64,7 @@ The project uses **npm workspaces** (`client`, `server`) with TypeScript (`~5.9.
 | **QRCode** | `^1.5.4` | Generates scannable lobby invite QR codes in-browser |
 | **Fontsource** | `^5.2.x` | Self-hosted offline fonts: Inter Variable (HUD), Barlow Condensed (headings), IBM Plex Mono (timers/labels) |
 | **Socket.IO Client** | `^4.8.1` | Real-time WebSocket + HTTP polling fallback communication with server |
-| **Web Audio API & Web SpeechSynthesis** | Browser native | `HRTF` 3D positional audio, raycasted occlusion filtering, stereo convolution reverb, and optional `hi-IN` local speech |
+| **Web Audio API** | Browser native | `HRTF` 3D positional audio, raycasted occlusion filtering, stereo convolution reverb, and recorded object handling |
 
 ### Frontend Modules Breakdown
 
@@ -89,7 +89,7 @@ The project uses **npm workspaces** (`client`, `server`) with TypeScript (`~5.9.
   - Runs `Scale` + `Post` (`EffectComposer` + `NormalBudget` using `EffectGroup` + `CopyPass`) to adaptively scale DPR (`0.59–1.0`) and toggle SSAO/Bloom (`economy`) when FPS drops below `32`.
 - [Wing.ts](file:///Users/digantapal/Downloads/THE%20ASSET/client/src/game/Wing.ts): Strips the placeholder east corridor wall from `Block_C` and builds Rooms `204, 206, 208, 210` (beds, tables, chairs, bins, notices, ceiling fans, lights, room signs) and the exit gate (`KEY REQUIRED` / `USE KEY` / `ESCAPE`).
 - [controller.ts](file:///Users/digantapal/Downloads/THE%20ASSET/client/src/game/controller.ts): Pointer-lock mouse look, `30 Hz` volatile input emission, local client prediction & reconciliation (`localPlayer()`), and `95 ms` buffered interpolation (`interpolated()`) for remote players.
-- [Hud.tsx](file:///Users/digantapal/Downloads/THE%20ASSET/client/src/game/Hud.tsx): Role badge, hidden count, countdown timer, location & inspection status, directional exit compass (`↑ ↖ ← ...`), Saboteur/Warden radio alerts, crosshair context prompts, animated noise waveform, `Tab` objective checklist, and mobile touch controls (`Touch`).
+- [Hud.tsx](file:///Users/digantapal/Downloads/THE%20ASSET/client/src/game/Hud.tsx): Role badge, unique finds, bonus indicator, countdown timer, location & inspection status, directional exit compass (`↑ ↖ ← ...`), Saboteur/Warden radio alerts, crosshair context prompts, animated noise waveform, `Tab` objective checklist, and mobile touch controls (`Touch`).
 - **Graphics Shaders (`client/src/game/graphics/`):**
   - [Surfaces.ts](file:///Users/digantapal/Downloads/THE%20ASSET/client/src/game/graphics/Surfaces.ts): Subdivides corridor terrazzo slabs into 40 cm tiles with mortar joints and adds procedural height-based plaster wear/dampness on walls.
   - [Lighting.ts](file:///Users/digantapal/Downloads/THE%20ASSET/client/src/game/graphics/Lighting.ts): Injects early-out distance/normal culling into Three.js's `#include <lights_fragment_begin>` shader chunk so out-of-range lights skip GGX evaluation.
@@ -103,7 +103,7 @@ The project uses **npm workspaces** (`client`, `server`) with TypeScript (`~5.9.
   - [characters/Likeness.ts](file:///Users/digantapal/Downloads/THE%20ASSET/client/src/game/characters/Likeness.ts), [Groom.ts](file:///Users/digantapal/Downloads/THE%20ASSET/client/src/game/characters/Groom.ts), [Portrait.ts](file:///Users/digantapal/Downloads/THE%20ASSET/client/src/game/characters/Portrait.ts), [Pack.ts](file:///Users/digantapal/Downloads/THE%20ASSET/client/src/game/characters/Pack.ts), [Footwear.ts](file:///Users/digantapal/Downloads/THE%20ASSET/client/src/game/characters/Footwear.ts): Binds replacement morph-target heads (`Blink`, `Alarm`, `Scowl`, `JawOpen`), procedural skin/pore/eye-cornea/hair-strand/cloth-crease/footwear-sole shaders, spring-damped hair & backpack sway, and ankle-centered shoes/boots (`Campus` / `DutyBoot`).
   - [firstPerson/Hand.ts](file:///Users/digantapal/Downloads/THE%20ASSET/client/src/game/firstPerson/Hand.ts), [Holding.ts](file:///Users/digantapal/Downloads/THE%20ASSET/client/src/game/firstPerson/Holding.ts), [Locomotion.ts](file:///Users/digantapal/Downloads/THE%20ASSET/client/src/game/firstPerson/Locomotion.ts), [animation/TwoBone.ts](file:///Users/digantapal/Downloads/THE%20ASSET/client/src/game/animation/TwoBone.ts), [thirdPerson/ShoulderCamera.ts](file:///Users/digantapal/Downloads/THE%20ASSET/client/src/game/thirdPerson/ShoulderCamera.ts): 17-bone articulated hands with per-item grips, critically damped wrist spring + obstacle retraction, stride bob/roll/FOV kick, analytic 2-bone IK, and raycasted over-the-shoulder camera (`V`/`B`).
 - **Spatial Audio (`client/src/game/`):**
-  - [audio.ts](file:///Users/digantapal/Downloads/THE%20ASSET/client/src/game/audio.ts) & [recordings.ts](file:///Users/digantapal/Downloads/THE%20ASSET/client/src/game/recordings.ts): Web Audio mixer (`master` → dynamics compressor limiter → `fx`, `bed`, `score`), `HRTF` 3D panning, line-of-sight wall/door low-pass muffling (`550 Hz` vs `14,000 Hz`), `0.83 s` stereo convolver reverb, 20 locally hosted WAV/MP3 clips (`shoes`, `boots`, `creak`, `keys`, `rain`, `breath`, `impact`, `corridor`, `pursuit`, `shatter`, `locker`, `latch`, `switch`, `knock`, `kettle`, `can`, `heart`, `pant`), plus `hi-IN` `speechSynthesis` alerts.
+  - [audio.ts](file:///Users/digantapal/Downloads/THE%20ASSET/client/src/game/audio.ts) & [recordings.ts](file:///Users/digantapal/Downloads/THE%20ASSET/client/src/game/recordings.ts): Web Audio mixer (`master` → dynamics compressor limiter → `fx`, `bed`, `score`), `HRTF` 3D panning, line-of-sight wall/door low-pass muffling (`640 Hz` behind walls), a short stereo room response, and 22 locally hosted WAV/MP3 clips. Menu navigation is silent. Cloth movements, cardboard impacts, crinkles and plastic drops have distinct recordings. Inspection uses a door knock. Keys play only on key or exit events.
 
 ---
 
@@ -138,6 +138,7 @@ The project uses **npm workspaces** (`client`, `server`) with TypeScript (`~5.9.
 3. **Match Rules & Privacy ([server/src/match.ts](file:///Users/digantapal/Downloads/THE%20ASSET/server/src/match.ts)):**
    - Assigns roles (`Warden`, `Saboteur`, `3–4 Hostelers` in multiplayer; `Hosteler` vs `ai` `Superintendent` in Practice).
    - Spawns 4 items in Room 207 and 4 items in Rooms `204/206/208/210`.
+   - Uses shared difficulty times (5:00, 3:00, 1:30 or 1:00), one ten-second bonus per distinct item and an independent 45-second inspection. After eight finds a Hosteler can push the Warden, take the key and run through the exit. See [current rules](README.md#hostel-escape) and [the ending checks](review/ending/README.md).
    - Validates `use`, `drop`, `flash`, and `pause` commands (`pause` freezes simulation time in Practice only).
    - Handles bottle shattering (`brokenAt` timestamp on hard impact — remains evidence and can still be hidden), noise accumulation (`100%` unlocks inspection early), key transfer on carrier catch/disconnect, early match resolution when all Hostelers are caught/escaped, and private anonymized `Summary` generation.
 
@@ -147,7 +148,7 @@ The project uses **npm workspaces** (`client`, `server`) with TypeScript (`~5.9.
    - Sweeps shape-casts for item drops (`drop()`), computes contact-force impact noise (`drainContactForceEvents`), and recovers out-of-bounds/trapped items (`recover()`).
 
 5. **Practice AI Warden ([server/src/ai.ts](file:///Users/digantapal/Downloads/THE%20ASSET/server/src/ai.ts)):**
-   - Difficulty-scaled `Brain` (`Easy`, `Normal`, `Hard`, `Nightmare`) with `Patrol`, `Listen`, `Investigate`, `Approach door`, `Peek`, `Enter room`, `Search`, `Chase`, `Inspect`, and `Catch` states, waypoint obstacle avoidance (`clear()`), and doorway etiquette when a student opens Room 207 mid-peek.
+   - Difficulty-scaled `Brain` (`Easy`, `Normal`, `Hard`, `Very Hard`) with `Patrol`, `Listen`, `Investigate`, `Approach door`, `Peek`, `Enter room`, `Search`, `Chase`, `Inspect`, and `Catch` states, waypoint obstacle avoidance (`clear()`), and doorway etiquette when a student opens Room 207 mid-peek.
 
 ---
 
@@ -157,7 +158,7 @@ The project uses **npm workspaces** (`client`, `server`) with TypeScript (`~5.9.
 - `models/` (**91 MiB**): `environment/` (`29M` total across `LOD0`/`lod1`/`lod2`), `characters/` (`32M` across Hosteler/Saboteur/Warden LODs), `contraband/` (`18M` across 8 props), `portraits/` (`6.8M` for `heads.glb`, `heads_far.glb`, `atlas.jpg`, previews), `equipment/` (`4.9M` for phone, torch, hand, pack, footwear). High-detail `LOD0` models use Meshopt + KTX2/Basis Universal textures (`client/public/basis/`, `592K`).
 - `videos/` (**22 MiB**): `intro.mp4` (`15M`, 60.5s H.264), `caught-4k.mp4` (`4.4M`), `caught.mp4` (`1.6M`), `outro.mp4` (`1.1M`).
 - `art/` (**16 MiB**): 8 illustrated PNG backgrounds (`menu.png`, etc.) + `caught.webp`.
-- `audio/` (**5.7 MiB**): 20 local 32 kHz WAV/MP3 recordings + [credits.md](file:///Users/digantapal/Downloads/THE%20ASSET/client/public/audio/credits.md).
+- `audio/` (**6.1 MiB**): 22 active local 32 kHz WAV/MP3 recordings + [credits.md](file:///Users/digantapal/Downloads/THE%20ASSET/client/public/audio/credits.md).
 - `source-media/` (excluded from Git & builds): Original uncompressed `63M` `intro.mp4`, `29M` `complete_hostel.glb`, and `pack.cjs`.
 
 ### Test & Verification Scripts ([tests/](file:///Users/digantapal/Downloads/THE%20ASSET/tests/))

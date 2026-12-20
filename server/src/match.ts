@@ -1,6 +1,9 @@
 import { randomInt } from 'node:crypto'
 import {
   RULES,
+  canSteal,
+  staggered,
+  roundTimes,
   clamp,
   idle,
   type Report,
@@ -14,7 +17,16 @@ import {
   type Sound,
   type State,
 } from '../../shared/game'
-import { items, escapePads, spawns, target, spots, hingeNames, locationOf } from '../../shared/scene'
+import {
+  exitPoint,
+  items,
+  escapePads,
+  spawns,
+  target,
+  spots,
+  hingeNames,
+  locationOf,
+} from '../../shared/scene'
 import { Physics } from './physics'
 import { Brain } from './ai'
 
@@ -41,6 +53,7 @@ export class Match {
   assisted = 0
   lastReport = -Infinity
   reportCount = 0
+  private guardLeftAt?: number
   private pausedDuration = 0
   start: number
   physics: Physics
@@ -52,6 +65,7 @@ export class Match {
     public sound: (s: Sound, exceptPlayer?: string) => void,
     difficulty?: Difficulty,
     private notify: (id: string, report: Report) => void = () => {},
+    round: Difficulty = difficulty ?? 'Hard',
   ) {
     this.start = now + RULES.reveal
     const ids = shuffled(roster.map((p) => p.id))
@@ -106,6 +120,8 @@ export class Match {
     })
     this.state = {
       practice: !!difficulty,
+      duration: roundTimes[round],
+      inspectionAt: this.start + RULES.inspection,
       phase: 'reveal',
       time: now,
       ends: this.start,
@@ -164,6 +180,7 @@ export class Match {
       !p ||
       s.paused ||
       !p.online ||
+      staggered(p, s.time) ||
       p.caught ||
       p.escaped ||
       s.phase !== 'playing' ||
@@ -199,6 +216,16 @@ export class Match {
         if (role !== 'Hosteler') return
         p.targetId = t.id
         this.physics.take(s.items[t.id], p)
+        if (s.items[t.id].foundAt === undefined) {
+          s.items[t.id].foundAt = s.time
+          s.duration += RULES.findBonus
+          s.ends = this.start + s.duration
+          if (canSteal(s)) {
+            s.entry = true
+            this.brain?.listen(p, 24, s.time)
+            this.emit(p, 'keys', 12)
+          }
+        }
         animate('Pick_up')
         this.noise(p, 3, 'pickup')
         break
@@ -217,13 +244,8 @@ export class Match {
         item.state = 'HIDDEN'
         item.owner = ''
         this.hides.set(id, (this.hides.get(id) || 0) + 1)
-        if (s.items.every((i) => i.state === 'HIDDEN')) {
-          s.keyOwner = p.id
-          s.entry = true
-          this.emit(p, 'keys', 22)
-        }
         animate(clean ? 'Pick_up' : 'Hide_object')
-        this.noise(p, 5, clean ? 'sweep' : t.id === 4 ? 'metal' : 'hide')
+        this.noise(p, 5, clean ? 'sweep' : 'hide')
         break
       }
       case 'door': {
@@ -243,8 +265,9 @@ export class Match {
         animate(
           roomDoor ? (p.warden && !s.entry && !was ? 'Peek_through_door' : 'Open_door') : 'Open_almirah',
         )
-        if (p.warden) this.emit(p, !roomDoor ? 'locker' : 'door', 8)
-        else this.noise(p, !roomDoor ? 7 : was ? 25 : 8, !roomDoor ? 'locker' : 'door')
+        const origin = this.physics.doors[i].translation()
+        if (p.warden) this.emit(origin, !roomDoor ? 'locker' : 'door', 8)
+        else this.noise(origin, !roomDoor ? 7 : was ? 25 : 8, !roomDoor ? 'locker' : 'door')
         break
       }
       case 'switch':
@@ -252,13 +275,35 @@ export class Match {
         animate('Switch_light')
         this.noise(p, s.light ? 12 : 3, 'switch')
         break
+      case 'push': {
+        const guard = s.players[t.id]
+        if (role !== 'Hosteler' || !guard?.warden || !guard.online || !canSteal(s)) return
+        const dx = guard.x - p.x,
+          dz = guard.z - p.z
+        const range = Math.hypot(dx, dz)
+        if (range < 0.01) return
+        if (held && !this.physics.drop(held, p, false, s.time)) this.physics.recover(held)
+        animate('Push')
+        p.targetId = t.id
+        guard.action = 'Stagger'
+        guard.actionAt = s.time
+        guard.targetId = undefined
+        guard.vx = (8.4 * dx) / range
+        guard.vz = (8.4 * dz) / range
+        // Deflect him toward a jamb instead of pinning him in the exit.
+        if (Math.abs(guard.z - exitPoint.z) < 0.85 && dx > Math.abs(dz)) {
+          guard.vx *= 0.55
+          guard.vz = (guard.z < exitPoint.z ? -1 : 1) * 7.6
+        }
+        s.keyOwner = id
+        s.entry = true
+        this.emit(guard, 'push', 28)
+        this.emit(p, 'keys', 22)
+        break
+      }
       case 'exit': {
         if (role !== 'Hosteler' || (!s.unlocked && s.keyOwner !== id)) return
-        s.unlocked = true
-        s.keyOwner = ''
-        p.escaped = true
-        p.flash = false
-        this.emit(p, 'keys', 15)
+        this.openGate(p)
         break
       }
       case 'report': {
@@ -304,6 +349,25 @@ export class Match {
       }
     }
   }
+  private openGate(p: Player) {
+    const s = this.state
+    if (s.keyOwner !== p.id || s.unlocked) return
+    s.openedAt = s.time
+    s.unlocked = true
+    s.keyOwner = ''
+    this.emit(p, 'keys', 15)
+  }
+  private checkExit(p: Player) {
+    const s = this.state
+    if (this.roles.get(p.id) !== 'Hosteler' || Math.abs(p.z - exitPoint.z) > 0.84) return
+    if (p.x > exitPoint.x - 1.92) this.openGate(p)
+    // The escape plane sits just inside the frame, before the level boundary.
+    if (s.unlocked && s.time - (s.openedAt ?? 0) >= RULES.gateTime && p.x >= exitPoint.x - 0.48) {
+      p.escaped = true
+      p.flash = false
+      p.vx = p.vz = 0
+    }
+  }
   transferKey() {
     const s = this.state
     if (!s.keyOwner || s.unlocked) return
@@ -321,12 +385,14 @@ export class Match {
       won: me.won,
       result: me.result,
       hides: me.hides,
+      found: r.found,
       hidden: r.hidden,
       remaining: r.remaining,
       peak: r.peak,
       early: r.early,
       escaped: r.escaped,
       catches: r.players.filter((p) => p.caught).length,
+      saboteurWon: this.assisted > 0,
       reports: me.role === 'Saboteur' ? this.reportCount : 0,
     }
   }
@@ -334,6 +400,7 @@ export class Match {
     const p = this.state.players.find((a) => a.id === id)
     if (!p) return
     p.online = false
+    if (p.warden) this.guardLeftAt = this.state.time
     this.transferKey()
     const item = this.state.items.find((i) => i.owner === p.id)
     if (item && !this.physics.drop(item, p, false, this.state.time)) this.physics.recover(item)
@@ -350,7 +417,7 @@ export class Match {
     const now = Math.max(s.time, wallTime - this.pausedDuration)
     s.time = now
     if (this.results) return now >= s.ends ? 'destroy' : undefined
-    const deadline = this.start + RULES.duration
+    const deadline = this.start + s.duration
     if (now >= deadline + RULES.results) return 'destroy'
     if (
       now >= deadline ||
@@ -363,6 +430,7 @@ export class Match {
       const escaped = s.players.filter((p) => p.escaped).length
       this.results = {
         escaped,
+        found: s.items.filter((i) => i.foundAt !== undefined).length,
         hidden,
         remaining,
         peak: Math.round(this.peak),
@@ -393,12 +461,26 @@ export class Match {
     }
     if (now < this.start) return
     s.phase = 'playing'
-    s.ends = this.start + RULES.duration
-    s.noise = Math.max(0, s.noise - 3 / 60)
-    if (!s.entry && now >= this.start + RULES.inspection) {
-      s.entry = true
-      this.emit({ x: 0, y: 1, z: 0 }, 'keys', 20)
+    s.ends = deadline
+    s.inspectionAt = this.start + RULES.inspection
+    if (this.guardLeftAt !== undefined) {
+      if (s.players.some((p) => p.warden && p.online)) this.guardLeftAt = undefined
+      else if (now - this.guardLeftAt >= RULES.reconnect && canSteal(s)) {
+        const next = s.players.find(
+          (p) => this.roles.get(p.id) === 'Hosteler' && p.online && !p.caught && !p.escaped,
+        )
+        if (next) {
+          s.keyOwner = next.id
+          this.emit(next, 'keys', 22)
+        }
+      }
     }
+    s.noise = Math.max(0, s.noise - 3 / 60)
+    if (!s.entry && now >= s.inspectionAt) {
+      s.entry = true
+      this.emit({ x: 0, y: 1, z: 0 }, 'inspection', 20)
+    }
+    for (const p of s.players) p.blockingDoor = undefined
     for (let i = 0; i < s.doors.length; i++) {
       const diff = this.goals[i] - s.doors[i]
       if (!diff) continue
@@ -411,19 +493,28 @@ export class Match {
     }
     for (const p of s.players) {
       if (!p.online || p.caught || p.escaped) continue
-      if (p.id === 'ai' && this.brain) {
+      if (p.id === 'ai' && this.brain && !staggered(p, now)) {
+        const previousGoals = this.goals.slice()
         const cmd = this.brain.think(p, s, this.goals)
+        if (cmd)
+          this.goals.forEach((goal, i) => {
+            if (goal > previousGoals[i] && s.doors[i] < goal)
+              this.emit(this.physics.doors[i].translation(), 'door', 8)
+          })
         if (cmd) this.inputs.set(p.id, cmd)
         if (this.brain.mode === 'Catch') this.act(p.id, 'use')
       }
-      const input = this.inputs.get(p.id)!
+      const input = staggered(p, now)
+        ? { ...idle, seq: this.inputs.get(p.id)!.seq, yaw: p.yaw, pitch: p.pitch, crouch: p.crouch }
+        : this.inputs.get(p.id)!
       if (p.id !== 'ai' && now - (this.lastInput.get(p.id) ?? 0) > 380) {
         input.forward = 0
         input.right = 0
         input.sprint = false
       }
       const held = s.items.find((i) => i.owner === p.id)
-      const walk = this.physics.move(p, input, held ? items[held.id].mass : 0, p.warden && !s.entry)
+      const walk = this.physics.move(p, input, held ? items[held.id].mass : 0, p.warden && !s.entry, now)
+      if (s.unlocked || s.keyOwner === p.id) this.checkExit(p)
       const stride = (this.steps.get(p.id) || 0) + walk
       const length = p.crouch ? 0.47 : input.sprint ? 0.94 : 0.77
       const step = stride >= length

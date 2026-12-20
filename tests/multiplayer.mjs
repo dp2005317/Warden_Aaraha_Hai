@@ -93,7 +93,11 @@ try {
       match.physics.characters.get(p.id).setTranslation({ x, y: 0.9, z })
     }
     Object.assign(match.inputs.get(w.id), { yaw: -Math.PI / 2, pitch: -0.2 })
-    match.physics.take(state.items[0], student)
+    const saboteur = state.players.find((p) => match.roles.get(p.id) === 'Saboteur')
+    Object.assign(saboteur, { x: 2.3, z: 1.5, yaw: Math.PI / 2, pitch: -0.2 })
+    Object.assign(match.inputs.get(saboteur.id), { yaw: Math.PI / 2, pitch: -0.2 })
+    match.act(saboteur.id, 'use')
+    assert(match.reported.has(student.id))
     match.act(w.id, 'use')
     assert(student.caught)
     await victim.waitForSelector('.capture-film video', { timeout: 5000 })
@@ -111,8 +115,23 @@ try {
     for (const page of clients)
       assert.equal(
         await page.locator('.game-over h1').innerText(),
-        page === victim ? 'CAUGHT IN 4K' : 'GAME OVER',
+        page === victim
+          ? 'CAUGHT IN 4K'
+          : roles[clients.indexOf(page)] === 'SABOTEUR'
+            ? 'SABOTEUR WINS'
+            : 'WARDEN WINS',
       )
+    const sabPage = clients[roles.indexOf('SABOTEUR')]
+    assert.match(await sabPage.locator('.verdictDetail').innerText(), /caught the Hosteler you reported/i)
+    await sabPage.waitForTimeout(480)
+    await Promise.all([
+      shot(sabPage, 'assist-win'),
+      shot(clients[roles.indexOf('WARDEN')], 'warden-win'),
+      shot(victim, 'caught-with-assist'),
+    ])
+    await Promise.all(
+      clients.map((page) => page.waitForSelector('video[src="/videos/outro.mp4"]', { timeout: 5500 })),
+    )
     assert.equal(server.rooms.size, 0)
     console.log('Only the caught player saw the film. Skip, waiting and private results passed.')
   } else if (process.env.FULL) {

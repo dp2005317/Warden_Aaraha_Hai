@@ -1,73 +1,15 @@
-import { useState, useEffect, useRef, type PointerEvent } from 'react'
-import { objectives, distance } from '../../../shared/game'
+import { useState, useEffect } from 'react'
+import { objectives, distance, staggered, canSteal, clockLabel, RULES } from '../../../shared/game'
 import { items, locationOf, exitPoint } from '../../../shared/scene'
-import { act, latest, leave, serverTime, useSession } from '../stores/session'
+import { latest, leave, serverTime, useSession } from '../stores/session'
 import { keyName, useSettings } from '../stores/settings'
 import { Settings } from '../screens/Settings'
 import { controls, hud } from './controller'
 
-function Touch() {
-  const maySwitch = useSession((s) => s.thirdPerson)
-  const third = hud((s) => s.third)
-  const stick = useRef([0, 0]),
-    drag = useRef([0, 0]),
-    bind = useSettings((s) => s.bindings)
-  const start = (e: PointerEvent, at: number[]) => {
-    e.currentTarget.setPointerCapture(e.pointerId)
-    at[0] = e.clientX
-    at[1] = e.clientY
-  }
-  return (
-    <div className="touch">
-      <div
-        className="swipe"
-        onPointerDown={(e) => start(e, drag.current)}
-        onPointerMove={(e) => {
-          if (!e.currentTarget.hasPointerCapture(e.pointerId)) return
-          controls.aim((e.clientX - drag.current[0]) * 2.4, (e.clientY - drag.current[1]) * 2.4)
-          start(e, drag.current)
-        }}
-      />
-      <div
-        className="stick"
-        onPointerDown={(e) => start(e, stick.current)}
-        onPointerMove={(e) => {
-          if (e.currentTarget.hasPointerCapture(e.pointerId))
-            controls.stick((e.clientX - stick.current[0]) / 38, (stick.current[1] - e.clientY) / 38)
-        }}
-        onLostPointerCapture={() => controls.stick(0, 0)}
-      >
-        Move
-      </div>
-      <div className="touchKeys">
-        <button onClick={() => controls.use()}>Use</button>
-        <button onClick={() => act('flash')}>Light</button>
-        <button onClick={() => act('drop')}>Drop</button>
-        <button onClick={() => controls.toggle(bind.Crouch)}>Crouch</button>
-        <button onClick={() => controls.toggle(bind.Sprint)}>Run</button>
-        <button onClick={controls.pause}>Menu</button>
-        {maySwitch && <button onClick={() => controls.view()}>{third ? 'FPP' : 'TPP'}</button>}
-        {maySwitch && (
-          <button disabled={!third} onClick={() => controls.view(true)}>
-            Swap
-          </button>
-        )}
-        <button
-          onPointerDown={(e) => {
-            e.currentTarget.setPointerCapture(e.pointerId)
-            hud.setState({ inspect: true })
-          }}
-          onLostPointerCapture={() => hud.setState({ inspect: false })}
-        >
-          Inspect
-        </button>
-      </div>
-    </div>
-  )
-}
+import { Touch } from './Touch'
 export function Hud() {
   const { id, role, connected, report } = useSession(),
-    { paused, prompt, objective, captured, lockFailed } = hud(),
+    { paused, prompt, objective, captured, lockFailed, inspect } = hud(),
     { touch, bindings } = useSettings()
   const [now, show] = useState(serverTime())
   useEffect(() => {
@@ -79,7 +21,12 @@ export function Hud() {
   if (!s || !p || !role) return null
   const remaining = Math.max(0, Math.ceil((s.ends - now) / 1000))
   const held = s.items.find((i) => i.owner === id),
-    hidden = s.items.filter((i) => i.state === 'HIDDEN').length
+    found = s.items.filter((i) => i.foundAt !== undefined).length
+  const bonus = s.items.reduce(
+    (sum, i) => sum + (i.foundAt !== undefined && now - i.foundAt < 1800 ? RULES.findBonus / 1000 : 0),
+    0,
+  )
+  const steal = canSteal(s)
   const t = (v: number) => String(v).padStart(2, '0')
   const warden = s.players.find((p) => p.warden && p.online)
   const intensity = warden && !p.warden ? Math.max(0, 1 - distance(p, warden) / 4.2) : 0
@@ -90,7 +37,8 @@ export function Hud() {
     Saboteur: 'saboteur-at-switch',
   }[role]
   const key = s.players.find((q) => q.id === s.keyOwner)
-  const toExit = Math.atan2(p.x - exitPoint.x, p.z - exitPoint.z) - p.yaw
+  const destination = steal && warden ? warden : exitPoint
+  const toExit = Math.atan2(p.x - destination.x, p.z - destination.z) - p.yaw
   const direction = ['↑', '↖', '←', '↙', '↓', '↘', '→', '↗'][
     ((Math.round(toExit / (Math.PI / 4)) % 8) + 8) % 8
   ]
@@ -98,15 +46,23 @@ export function Hud() {
     ? 'Escaped'
     : p.caught
       ? 'Caught in 4K'
-      : s.unlocked
-        ? 'Exit open'
-        : key?.id === p.id
-          ? 'You have the key'
-          : key
-            ? 'Key · ' + key.name
-            : s.entry
-              ? 'Inspection active'
-              : 'Inspection in ' + Math.max(0, remaining - 45) + 's'
+      : staggered(p, now)
+        ? 'Stunned · ' + Math.ceil((p.actionAt + RULES.stagger - now) / 1000) + 's'
+        : steal
+          ? role === 'Hosteler'
+            ? warden
+              ? 'Push the Warden'
+              : 'Warden offline'
+            : 'Guard the key'
+          : s.unlocked
+            ? 'Exit open'
+            : key?.id === p.id
+              ? 'You have the key'
+              : key
+                ? 'Key · ' + key.name
+                : s.entry
+                  ? 'Inspection active'
+                  : 'Inspection in ' + Math.max(0, Math.ceil((s.inspectionAt - now) / 1000)) + 's'
 
   return (
     <>
@@ -117,15 +73,25 @@ export function Hud() {
       >
         <div className="role">
           {role}
-          <div>{hidden} / 8 hidden</div>
+          <div>{found} / 8 found</div>
           <div className="stash" aria-hidden="true">
             {s.items.map((item, i) => (
-              <i key={item.id} className={i < hidden ? 'filled' : ''} />
+              <i key={item.id} className={i < found ? 'filled' : ''} />
             ))}
           </div>
         </div>
         <div className={'timer ' + (s.phase === 'playing' && remaining <= 10 ? 'red' : '')}>
           {t(Math.floor(remaining / 60))}:{t(remaining % 60)}
+          {bonus > 0 && (
+            <span className="clockBonus" key={found}>
+              +{bonus}s
+            </span>
+          )}
+          {!touch && p.stamina < 100 && !p.caught && !p.escaped && (
+            <div className="stamina" aria-label="Stamina" role="meter" aria-valuenow={Math.round(p.stamina)}>
+              <i style={{ transform: 'scaleX(' + p.stamina / 100 + ')' }} />
+            </div>
+          )}
         </div>
         <div className="entry">
           {objectiveText}
@@ -144,9 +110,9 @@ export function Hud() {
             </svg>
             {locationOf(p)}
           </div>
-          {(key || s.unlocked) && !p.escaped && !p.caught && (
+          {(key || s.unlocked || (steal && warden && role === 'Hosteler')) && !p.escaped && !p.caught && (
             <div>
-              Exit past 210　{direction} {Math.round(distance(p, exitPoint))} m
+              {steal ? 'Warden' : 'Exit past 210'}　{direction} {Math.round(distance(p, destination))} m
             </div>
           )}
         </div>
@@ -156,11 +122,13 @@ export function Hud() {
           </div>
         )}
         <div className="dot" />
-        <div className="prompt">
+        <div className="prompt" hidden={touch && inspect}>
           {p.escaped ? (
             'Escaped · Waiting for the others'
           ) : p.caught ? (
             'Caught in 4K · Waiting for the others'
+          ) : p.blockingDoor !== undefined ? (
+            <span className="hideGuide">Step clear to let the door swing</span>
           ) : prompt ? (
             <span
               className={
@@ -175,7 +143,11 @@ export function Hud() {
             >
               {prompt.op !== 'hint' && !touch && <kbd>{keyName(bindings.Interact)}</kbd>} {prompt.label}
             </span>
-          ) : s.practice && held ? (
+          ) : steal && role === 'Hosteler' && warden ? (
+            <span className="hideGuide">
+              Face the Warden up close · {touch ? 'Tap Use' : keyName(bindings.Interact)} to push
+            </span>
+          ) : s.practice && held && !key && !s.unlocked ? (
             <span className="hideGuide practiceTip">
               {p.crouch ? 'Aim under a bed' : 'Crouch beside a bed'} · Open an almirah
               {[0, 2].includes(held.id) ? '' : ' · Aim into a bin'}
@@ -203,21 +175,24 @@ export function Hud() {
             Noise <b>{Math.round(s.noise)}%</b>
           </div>
         </div>
-        <div className="held">
-          {held && (
-            <>
-              <strong>{items[held.id].label}</strong>
-              <kbd>{keyName(bindings.Drop)}</kbd> {items[held.id].sound === 'glass' ? 'Drop & break' : 'Drop'}
-              　 <kbd>RMB</kbd> Inspect
-            </>
-          )}
-          {!held && !p.caught && !p.escaped && (
-            <>
-              <kbd>{keyName(bindings.Flashlight)}</kbd> Flashlight　<kbd>{keyName(bindings.Objective)}</kbd>{' '}
-              Objective
-            </>
-          )}
-        </div>
+        {touch && held && <div className="touchItem">{items[held.id].label}</div>}
+        {!touch && (
+          <div className="held">
+            {held && (
+              <>
+                <strong>{items[held.id].label}</strong>
+                <kbd>{keyName(bindings.Drop)}</kbd>{' '}
+                {items[held.id].sound === 'glass' ? 'Drop & break' : 'Drop'}　 <kbd>RMB</kbd> Inspect
+              </>
+            )}
+            {!held && !p.caught && !p.escaped && (
+              <>
+                <kbd>{keyName(bindings.Flashlight)}</kbd> Flashlight　<kbd>{keyName(bindings.Objective)}</kbd>{' '}
+                Objective
+              </>
+            )}
+          </div>
+        )}
         {!captured && connected && !overlay && !touch && !paused && (
           <div className="lockHint">
             {lockFailed ? 'Drag to look · Click to retry mouse capture' : 'Click to look around'}
@@ -225,13 +200,26 @@ export function Hud() {
         )}
         {!connected && <div className="lockHint">Reconnecting…</div>}
       </div>
-      {touch && !paused && <Touch />}
+      {touch && !paused && !overlay && (
+        <Touch
+          stamina={p.stamina}
+          flash={p.flash}
+          held={!!held}
+          ready={!!prompt && prompt.op !== 'hint'}
+          inactive={p.caught || p.escaped}
+        />
+      )}
       {overlay && !paused && (
         <div
-          className="page reveal pointer-events-none"
+          className={'page reveal ' + (touch && objective ? 'touchObjectives' : 'pointer-events-none')}
           style={{ backgroundImage: 'url(/art/' + photo + '.png)' }}
         >
           <section>
+            {touch && objective && (
+              <button className="closeObjectives" onClick={() => hud.setState({ objective: false })}>
+                Close
+              </button>
+            )}
             <div className="eyebrow">{objective ? 'Objectives' : 'Your role'}</div>
             <h1>{role}</h1>
             <p>{objectives[role]}</p>
@@ -240,12 +228,15 @@ export function Hud() {
             ) : (
               <div className="checklist">
                 {s.items.map((i) => (
-                  <div key={i.id} className={i.state === 'HIDDEN' ? 'done' : ''}>
+                  <div key={i.id} className={i.foundAt !== undefined ? 'done' : ''}>
                     {i.brokenAt !== undefined ? 'Broken glass' : items[i.id].label}{' '}
-                    {i.state === 'EXPOSED' && <small>{locationOf(i)}</small>}
+                    {i.foundAt === undefined && <small>{locationOf(i)}</small>}
                   </div>
                 ))}
               </div>
+            )}
+            {touch && !objective && (
+              <p className="touchGuide">Drag to move · Swipe to look · Tap Sprint or Crouch</p>
             )}
             {!touch && (
               <div className="reveal-keys">
@@ -262,7 +253,7 @@ export function Hud() {
                   <kbd>{keyName(bindings.Crouch)}</kbd> Crouch
                 </span>
                 <span>
-                  <kbd>Esc</kbd> Settings
+                  <kbd>{keyName(bindings.Sprint)}</kbd> Sprint
                 </span>
               </div>
             )}
@@ -273,7 +264,7 @@ export function Hud() {
         <div className="page pause">
           <section>
             <div className="eyebrow">
-              {s.practice ? 'Practice paused' : 'Match in progress'}　/　{remaining}s
+              {s.practice ? 'Practice paused' : 'Match in progress'}　/　{clockLabel(s.ends - now)}
             </div>
             <h1>Settings</h1>
             {lockFailed && (

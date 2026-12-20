@@ -1,6 +1,9 @@
 export const RULES = {
   reveal: 5000,
   duration: 90000,
+  findBonus: 10000,
+  stagger: 2200,
+  gateTime: 310,
   inspection: 45000,
   results: 3200,
   hz: 60,
@@ -9,8 +12,18 @@ export const RULES = {
   minPlayers: 5,
   reconnect: 15000,
 }
-export const difficulties = ['Easy', 'Normal', 'Hard', 'Nightmare'] as const
+export const difficulties = ['Easy', 'Normal', 'Hard', 'Very Hard'] as const
 export type Difficulty = (typeof difficulties)[number]
+export const roundTimes: Record<Difficulty, number> = {
+  Easy: 300000,
+  Normal: 180000,
+  Hard: RULES.duration,
+  'Very Hard': 60000,
+}
+export function clockLabel(ms: number) {
+  const seconds = Math.max(0, Math.ceil(ms / 1000))
+  return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')
+}
 export type Role = 'Warden' | 'Hosteler' | 'Saboteur'
 export type Phase = 'lobby' | 'reveal' | 'playing' | 'results'
 export type Point = { x: number; y: number; z: number }
@@ -42,18 +55,22 @@ export type Player = Pose & {
   actionAt: number
   targetId?: number
   gait?: number
+  blockingDoor?: number
 }
 export type Item = Point & {
   id: number
   rot: [number, number, number, number]
-  brokenAt?: number
   state: 'EXPOSED' | 'HELD' | 'HIDDEN'
   owner: string
   spot: string
+  foundAt?: number
+  brokenAt?: number
 }
 export type State = {
   practice?: boolean
   paused?: boolean
+  duration: number
+  inspectionAt: number
   time: number
   ends: number
   phase: Phase
@@ -63,6 +80,7 @@ export type State = {
   light: boolean
   noise: number
   keyOwner: string
+  openedAt?: number
   unlocked: boolean
   entry: boolean
 }
@@ -72,12 +90,14 @@ export type Lobby = {
   players: { id: string; name: string; ready: boolean; online: boolean }[]
   link: string
   practice: boolean
+  difficulty: Difficulty
   capacity: number
   thirdPerson: boolean
 }
 export type Results = {
   escaped: number
   peak: number
+  found: number
   hidden: number
   remaining: string[]
   players: {
@@ -92,7 +112,7 @@ export type Results = {
   }[]
   early: boolean
 }
-export type Summary = Pick<Results, 'peak' | 'hidden' | 'escaped' | 'early' | 'remaining'> & {
+export type Summary = Pick<Results, 'peak' | 'found' | 'hidden' | 'escaped' | 'early' | 'remaining'> & {
   role: Role
   won: boolean
   result: string
@@ -100,15 +120,16 @@ export type Summary = Pick<Results, 'peak' | 'hidden' | 'escaped' | 'early' | 'r
   ends: number
   catches: number
   reports: number
+  saboteurWon: boolean
 }
 export type Sound = { source: Point; kind: string; strength: number }
 export const objectives: Record<Role, string> = {
   Hosteler:
-    'Search five rooms. Hide all eight items together. The last Hosteler to hide one gets the exit key. Each of you must escape before time runs out.',
+    'Find eight items as a team. Each new pickup adds 10 seconds. Hide items to avoid getting caught. Push the Warden for his key, then run to the exit past 210.',
   Saboteur:
     'Blend in. Aim at a Hosteler and interact to report their location privately. You win if the Warden catches someone you reported.',
   Warden:
-    'Patrol the hall. Catch carriers and reported Hostelers after 45 seconds or a noise alert. Once the key appears, catch any Hosteler. Stop every escape to win.',
+    'Patrol the hall. Catch carriers and reported Hostelers after 45 seconds or a noise alert. Guard your key after eight finds. Once it’s stolen, catch any Hosteler. Stop every escape to win.',
 }
 export type Report = { name: string; location: string; until: number }
 export const clamp = (x: number, min: number, max: number) => Math.max(min, Math.min(x, max))
@@ -124,7 +145,17 @@ export const advance = (p: Point, d: Point, t: number) => ({
   y: p.y + d.y * t,
   z: p.z + d.z * t,
 })
-export function velocity(p: Player, i: Input, weight: number, dt: number) {
+export const canSteal = (s: State) =>
+  !s.keyOwner && !s.unlocked && s.items.length > 0 && s.items.every((item) => item.foundAt !== undefined)
+export const staggered = (p: Player, now: number) =>
+  p.warden && p.action === 'Stagger' && now - p.actionAt < RULES.stagger
+
+export function velocity(p: Player, i: Input, weight: number, dt: number, now: number) {
+  if (staggered(p, now)) {
+    // Both Rapier and local prediction sweep the impulse against walls and players.
+    const drag = Math.exp(-5.8 * dt)
+    return { vx: p.vx * drag, vz: p.vz * drag, stamina: p.stamina }
+  }
   const sprint = i.sprint && !p.crouch && p.stamina > 0 && !!(i.forward || i.right)
   const speed =
     ((p.crouch ? 1.08 : sprint ? 4.05 : 2.25) * (1 - weight * 0.16)) /

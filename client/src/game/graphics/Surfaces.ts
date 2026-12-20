@@ -44,7 +44,20 @@ const wallDetail = `
   diffuseColor.rgb *= 1.-.12*exp(-abs(height-1.375)*68.);
   diffuseColor.rgb *= mix(vec3(.64,.61,.56),vec3(1.),smoothstep(0.,.16,height));
 `
-export function finishSurfaces(root: T.Object3D) {
+// Project the courtyard grille onto the 207 floor. Compute penumbra in
+// metres and smooth the pattern with screen derivatives at low resolutions.
+const windowSpill = `
+  float depthFromGlass=metres.z+7.29;
+  vec2 atPane=vec2(metres.x+.34*depthFromGlass,metres.y+.47*depthFromGlass);
+  vec2 edgeDistance=vec2(1.62,.86)-abs(atPane-vec2(.0,1.89));
+  float opening=smoothstep(-.19,.21,min(edgeDistance.x,edgeDistance.y));
+  vec2 bars=abs(fract(atPane/vec2(.76,.27)+.5)-.5)*vec2(.76,.27);
+  float blur=.016+.012*max(0.,depthFromGlass)+.49*length(fwidth(atPane));
+  float grille=smoothstep(.008,.012+blur,min(bars.x,bars.y));
+  float pool=opening*(.27+.73*grille)*smoothstep(1.5,2.54,depthFromGlass)*(1.-smoothstep(5.,6.5,depthFromGlass));
+  reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(.12,.245,.39)*pool*windowFlux;
+`
+export function finishSurfaces(root: T.Object3D, windowFlux = { value: 1 }) {
   const changed = new Map<T.MeshStandardMaterial, T.MeshStandardMaterial>()
   const sill: T.BufferGeometry[] = []
   root.getObjectByName('Room_207')?.traverse((o) => {
@@ -124,7 +137,14 @@ export function finishSurfaces(root: T.Object3D) {
           '#include <map_fragment>',
           '#include <map_fragment>\n' + (floor ? floorDetail : wallDetail),
         )
-      if (floor)
+      if (floor) {
+        shader.uniforms.windowFlux = windowFlux
+        shader.fragmentShader =
+          'uniform float windowFlux;\n' +
+          shader.fragmentShader.replace(
+            '#include <lights_fragment_end>',
+            '#include <lights_fragment_end>\n' + windowSpill,
+          )
         shader.fragmentShader = shader.fragmentShader.replace(
           '#include <roughnessmap_fragment>',
           `
@@ -132,6 +152,7 @@ export function finishSurfaces(root: T.Object3D) {
         roughnessFactor=mix(clamp(roughnessFactor+.038-.058*polish,.29,1.),clamp(.68*roughnessFactor+.135+.26*joint+.042*fleck-.17*polish,.225,.74),hall);
       `,
         )
+      }
     }
   })
   return () => {

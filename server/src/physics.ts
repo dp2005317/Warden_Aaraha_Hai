@@ -94,7 +94,7 @@ export class Physics {
     }
     this.world.step(this.queue)
   }
-  move(p: Player, i: Input, weight: number, patrol = false) {
+  move(p: Player, i: Input, weight: number, patrol = false, now = 0) {
     const c = this.characters.get(p.id)!
     p.yaw = i.yaw
     p.pitch = i.pitch
@@ -114,7 +114,7 @@ export class Physics {
         c.setTranslation({ x: p.x, y: half(p.crouch) + p.y, z: p.z })
       }
     }
-    Object.assign(p, velocity(p, i, weight, dt))
+    Object.assign(p, velocity(p, i, weight, dt, now))
     // Idle capsules stay grounded on the two fixed, level floors. Moving hinges check clearance independently.
     if (!i.forward && !i.right && Math.abs(p.vx) + Math.abs(p.vz) < 0.001 && p.y < 0.012) {
       p.vx = 0
@@ -132,14 +132,10 @@ export class Physics {
     const step = limitTravel(p, this.players, m.x, patrol ? clamp(p.z + m.z, 0.46, 2.68) - p.z : m.z, false)
     p.x += step.x
     p.z += step.z
-    if (
-      Math.abs(travel.x - p.vx * dt) + Math.abs(travel.z - p.vz * dt) > 1e-6 ||
-      step.x !== m.x ||
-      Math.abs(step.z - m.z) > 1e-6
-    ) {
-      p.vx = step.x / dt
-      p.vz = step.z / dt
-    }
+    // Carry only resolved velocity into the next frame. Stored pressure
+    // against a wall used to delay reversing or changing direction.
+    p.vx = step.x / dt
+    p.vz = step.z / dt
     p.y = clamp(p.y + m.y, 0, 0.11)
     c.setTranslation({ x: p.x, y: half(p.crouch) + p.y, z: p.z })
     return Math.hypot(step.x, step.z)
@@ -149,17 +145,16 @@ export class Physics {
       old = this.doors[i]
     const prev = hinge(i, this.angles[i])
     // Permit movement away from a player already touching the leaf.
-    if (
-      players.some(
-        (p) =>
-          p.online &&
-          !p.caught &&
-          !p.escaped &&
-          horizontalDistance(p, b) < 0.315 &&
-          horizontalDistance(p, b) < horizontalDistance(p, prev) - 1e-6,
-      )
-    )
-      return false
+    let blocked = false
+    for (const p of players) {
+      if (!p.online || p.caught || p.escaped) continue
+      const gap = horizontalDistance(p, b)
+      if (gap < 0.315 && gap < horizontalDistance(p, prev) - 1e-6) {
+        p.blockingDoor = i
+        blocked = true
+      }
+    }
+    if (blocked) return false
     this.angles[i] = open
     old.setTranslation(b)
     old.setRotation(rotation(b.a))

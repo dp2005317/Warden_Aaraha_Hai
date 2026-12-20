@@ -24,7 +24,7 @@ type Session = {
   connected: boolean
   waiting: boolean
   issue: string
-  capture?: 'playing' | 'seen'
+  capture?: 'playing' | 'escaping' | 'seen'
   results?: Summary
   report?: Report
 }
@@ -65,12 +65,15 @@ function receive(s: State) {
   if (changed) {
     frames.length = 0
     clearTimeout(expiry)
-    if (!s.paused) armExpiry(s.ends + (s.phase === 'reveal' ? RULES.duration : 0))
   }
+  // A pickup can move the deadline even when the local player did not act.
+  if (!s.paused && (changed || latest()?.ends !== s.ends || latest()?.phase !== s.phase))
+    armExpiry(s.ends + (s.phase === 'reveal' ? s.duration : 0))
   frames.push(s)
-  // A final catch may go straight to the private summary without a snapshot.
-  if (!useSession.getState().capture && s.players.some((p) => p.id === credential?.id && p.caught))
-    set({ capture: 'playing' })
+  // A last escape or catch can arrive in the private result alone.
+  const me = s.players.find((p) => p.id === credential?.id)
+  if (!useSession.getState().capture && (me?.caught || me?.escaped))
+    set({ capture: me.caught ? 'playing' : 'escaping' })
   if (frames.length > 12) frames.shift()
 }
 export function act(command: string, expected?: string) {
@@ -117,7 +120,7 @@ socket.on('disconnect', () => {
   set({ connected: false })
   if (credential) {
     const s = latest()
-    const end = s && !s.paused ? s.ends + (s.phase === 'reveal' ? RULES.duration : 0) : Infinity
+    const end = s && !s.paused ? s.ends + (s.phase === 'reveal' ? s.duration : 0) : Infinity
     armExpiry(Math.min(end, serverTime() + RULES.reconnect))
   }
 })
@@ -134,7 +137,6 @@ socket.on('lobby', (lobby) => set({ lobby, screen: 'lobby', issue: '' }))
 socket.on('role', ({ role, state, thirdPerson }) => {
   frames.length = 0
   receive(state)
-  if (!state.paused) armExpiry(state.ends + (state.phase === 'reveal' ? RULES.duration : 0))
   set({ role, thirdPerson, screen: 'game', issue: '', lobby: undefined })
 })
 socket.on('snapshot', receive)
@@ -145,7 +147,13 @@ socket.on('report', (report) => {
 socket.on('results', (results: Summary) => {
   const capture =
     useSession.getState().capture ??
-    (results.role === 'Hosteler' && results.result === 'Caught' ? 'playing' : undefined)
+    (results.role !== 'Hosteler'
+      ? undefined
+      : results.won
+        ? 'escaping'
+        : results.result === 'Caught'
+          ? 'playing'
+          : undefined)
   clearPrivate()
   set({ ...empty, screen: 'results', issue: '', results, capture })
 })
