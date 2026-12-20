@@ -513,6 +513,13 @@
 .escape-film video {
   object-fit: contain;
 }
+/* Crop only the encoded black bars on wide phones. Keep the whole
+   2.39:1 picture on portrait screens and ultra-wide monitors. */
+@media (min-aspect-ratio: 16/9) and (max-aspect-ratio: 160/67) {
+  .escape-film video {
+    object-fit: cover;
+  }
+}
 .game-over.verdictCard {
   --signal: #ff765b;
   background-position: 50% 32%;

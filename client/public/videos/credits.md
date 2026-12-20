@@ -12,8 +12,21 @@ The high-detail hostel, Hosteler, Saboteur and Warden GLBs use the existing Mesh
 
 Local originals are backed up outside the served tree in `source-media/`. Repackaging from the original Blender exports replaces the compressed GLBs. Save new artist work separately. Confirm rights before distributing any media.
 
-## Escape chase
+## Escape through the gate
 
-[Escape](escape.mp4) and the [mobile edition](escape-mobile.mp4) use the project's own Hostelers, satchels, hands, footwear, Warden, hallway and run animations. The three tracking shots use new camera paths, a running arm pose, moving lights and a rain-lit gate. The film has 156 frames at 30 fps, H.264 video and stereo AAC audio. The [result background](escape.jpg) comes from the final shot. The mix combines a synthesized bass pulse with the [credited recordings](../audio/credits.md) of rain, pursuit music, panting, shoes, boots, keys, a latch, a creak and an impact.
+[Desktop film](escape.mp4) · [Phone edition](escape-mobile.mp4) · [Result background](escape.jpg)
 
-To rebuild, start the Vite game server on port 5186. Run `node scripts/escape-film.mjs /tmp/escape.mp4` with Chrome and FFmpeg available. Set `FFMPEG` to the binary path if needed. Use `PREVIEW=1` to check a selection of shots, `FRAMES` to change the frame folder and `REUSE=1` to encode existing full-resolution frames. Omitting the output path replaces the game editions and the result background.
+The 5.2-second cut mixes footage and photographic stills in the opening film’s widescreen format. Both editions run for 156 frames at 30 fps with H.264 video and stereo AAC. The phone edition is 1280 × 720 and the desktop edition is 1920 × 1080.
+
+| Frames | Source |
+| --- | --- |
+| 0–19 | Running shoes from the original in-game chase render |
+| 20–38 | The Warden and his flashlight from the owner’s intro at 6.43 seconds |
+| 39–61 | New still of the brass key in a chained gate |
+| 62–74 | The Hosteler’s eyes from the intro at 50.98 seconds |
+| 75–112 | The original 3D tracking shot through the exit |
+| 113–155 | New still of the two Hostelers in the courtyard with the Warden behind the gate |
+
+The [lock](../../../scripts/escape/lock.png) and [courtyard](../../../scripts/escape/courtyard.png) stills were generated with OpenAI image generation for this game. The edit adds a moving layer of rain and a brief change in exposure at the gate. The courtyard also supplies the result background. The mix uses the owner’s intro score at 49.06 seconds and [credited recordings](../audio/credits.md) of rain, shoes, boots, breath, keys, a latch, heartbeat, hinge and impact.
+
+Run `node scripts/escape-film.mjs /tmp/escape.mp4` from the project root with FFmpeg and libx264 to preview the two editions and poster. Omit the path to update the in-game files. Set `FFMPEG` to specify the binary. The edit reads the shipped intro and the silent [chase master](../../../scripts/escape/chase.mp4). To regenerate only that 3D master, start the development server on port 5186 and run `node scripts/escape/render-chase.mjs` with Chrome. The optional `FRAMES`, `PREVIEW` and `REUSE` settings apply to that 3D pass.
